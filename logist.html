@@ -255,7 +255,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm10';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm11';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -695,6 +695,12 @@ function zoneStatus(s, r) {
   const g = R.geo[r.q];
   if (!g) return { cls: 'pend', text: T('ищу на карте…', 'шукаю на карті…') };
   const key = `${s.date}|${s.no}|${r.n}|`;
+  if (g.nf && r.q2) {                 // адрес из примечания не нашёлся — зону смотрим по основному адресу (без ошибки)
+    const g2 = R.geo[r.q2];
+    if (!g2) return { cls: 'pend', text: T('ищу основной адрес…', 'шукаю основну адресу…') };
+    if (!g2.nf) { const z = zoneStatus(s, { q: r.q2, n: r.n });
+      return { cls: 'fb', text: T('Адрес из примечания не найден на карте — зона по основному адресу: ', 'Адресу з примітки не знайдено на карті — зону за основною адресою: ') + (z.text || '') }; }
+  }
   if (g.nf) return { cls: 'nf', text: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), issue: { key: key + 'addr_nf', kind: 'addr_nf', sev: 'info', title: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), text: `«${r.q}» — ` + T('зона не проверена. Можно поставить точку вручную', 'зону не перевірено. Можна поставити точку вручну') } };
   const zz = zsetOf(s);
   if (!zz) return { cls: 'nz', text: T('Найден на карте · карты зон филиала нет — зону не проверяем', 'Знайдено на карті · карти зон філії немає — зону не перевіряємо') };
@@ -707,7 +713,7 @@ function zoneStatus(s, r) {
     return { cls: 'bad', text: T('Не та зона: ', 'Не та зона: ') + zs.join(', '), issue: { key: key + 'zone', kind: 'zone', sev: 'err', title: T('Не та зона', 'Не та зона'), text: T(`Адрес в зоне ${zs.join(', ')}, а лист ${s.code}`, `Адреса в зоні ${zs.join(', ')}, а лист ${s.code}`) + (g.manual ? T(' (точка поставлена вручную)', ' (точку поставлено вручну)') : '') } };
   return { cls: 'wa', text: T('Примерно: ', 'Приблизно: ') + zs.join(', '), issue: { key: key + 'zone_approx', kind: 'zone_approx', sev: 'info', title: exact ? T('Другая зона (суббота, карта не подтверждена)', 'Інша зона (субота, карту не підтверджено)') : T('Зона примерно', 'Зона приблизно'), text: (exact ? T('Адрес', 'Адреса') : T('Улица', 'Вулиця')) + T(` в зоне ${zs.join(', ')}, а лист ${s.code}`, ` у зоні ${zs.join(', ')}, а лист ${s.code}`) } };
 }
-const ZCOL = { ok: '#15803d', okap: '#15803d', bad: '#b42318', wa: '#d97706', nf: '#6b7280', pend: '#9ca3af', nz: '#0369a1' };
+const ZCOL = { ok: '#15803d', okap: '#15803d', bad: '#b42318', wa: '#d97706', nf: '#6b7280', pend: '#9ca3af', nz: '#0369a1', fb: '#64748b' };
 function rowIssues(s, r) { const z = zoneStatus(s, r); return z.issue ? r.iss.concat([z.issue]) : r.iss; }
 
 // ── отчёт ──
@@ -764,6 +770,12 @@ function drawSheets() {
       ${e ? `<span class="pill er">${e}</span>` : '<span class="pill ok">' + T('ок', 'ок') + '</span>'}</button>`; }).join('');
   el.onclick = e => { const b = e.target.closest('.sh'); if (!b) return; selSheet = b.dataset.no || null; drawSheets(); drawRows(); drawMap(true); };
 }
+// точка строки на карте: найденный адрес; если адрес из примечания не найден — основной (запасной)
+function effQ(r) {
+  const g = r.q && R.geo[r.q];
+  if (g && g.nf && r.q2 && R.geo[r.q2] && !R.geo[r.q2].nf) return r.q2;
+  return r.q;
+}
 const WHY_UK = { 'почта': 'пошта', 'самовывоз': 'самовивіз', 'автобус / маршрутка': 'автобус / маршрутка', 'перемещение между складами': 'переміщення між складами',
   'перемещение между филиалами': 'переміщення між філіями', 'резерв': 'резерв', 'нет списка населённых пунктов': 'немає списку населених пунктів' };
 const whyT = w => lang === 'uk' ? WHY_UK[w] || w : w;
@@ -786,7 +798,7 @@ function drawRows() {
       const geoInter = s.type === 'city' || !r.q ? '' : `<div class="geo-st ${!gp ? 'mu' : gp.nf ? 'wa' : 'ok'}">📍 ${esc(r.q.slice(3).split('|')[0])}: ${!gp ? T('ищу на карте…', 'шукаю на карті…') : gp.nf ? T('не найден на карте', 'не знайдено на карті')
         : gp.manual ? T('точка поставлена вручную', 'точку поставлено вручну') : gp.src === 'справочник' ? T('из справочника', 'з довідника') : esc(gp.label || '')}
         <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${gp && !gp.nf ? T('Поправить точку', 'Виправити точку') : T('Поставить на карте', 'Поставити на карті')}</button></div>`;
-      const geo = z.cls === 'none' ? geoInter : `<div class="geo-st ${{ ok: 'ok', okap: 'ok', bad: 'er', wa: 'wa', nf: 'mu', pend: 'mu', nz: 'mu' }[z.cls]}">● ${esc(z.text)}${z.cls === 'nf' || z.cls === 'wa' || z.cls === 'bad' || z.cls === 'okap' ? ` <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${T('Поставить на карте', 'Поставити на карті')}</button>` : ''}</div>`;
+      const geo = z.cls === 'none' ? geoInter : `<div class="geo-st ${{ ok: 'ok', okap: 'ok', bad: 'er', wa: 'wa', nf: 'mu', pend: 'mu', nz: 'mu', fb: 'mu' }[z.cls]}">● ${esc(z.text)}${z.cls === 'nf' || z.cls === 'wa' || z.cls === 'bad' || z.cls === 'okap' ? ` <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${T('Поставить на карте', 'Поставити на карті')}</button>` : ''}</div>`;
       out.push(`<tr class="${hasErr ? 'er-row' : ''} click" data-pt="${esc(s.no)}|${r.n}"><td class="mu">${r.n}</td>
         <td><b>${esc(r.client)}</b><div class="mu small">${esc(r.manager)}${r.inv ? ' · ' + esc(r.inv) : ''}</div></td>
         <td>${addr}${geo}</td><td class="nw">${money(r.sum)}</td>
@@ -893,16 +905,16 @@ function drawMap(fit) {
     const rt = one ? Routes.of(s) : null;
     for (const r of s.rows) {
       if (!r.q) continue;
-      const g = R.geo[r.q]; if (!g || g.nf) continue;
-      if (Edit && Edit.q === r.q) continue;
+      const qq = effQ(r), g = R.geo[qq]; if (!g || g.nf) continue;
+      if (Edit && Edit.q === qq) continue;
       const z = zoneStatus(s, r), err = rowIssues(s, r).some(i => i.sev === 'err');
       const col = s.type === 'city' ? (ZCOL[z.cls] || '#6b7280') : (err ? '#b42318' : sheetColor(s));
-      const stop = rt && rt.order ? rt.order.indexOf(r.q) + 1 : 0;
+      const stop = rt && rt.order ? rt.order.indexOf(qq) + 1 : 0;
       const html = stop > 0 ? `<div class="mk num" style="background:${col}">${stop}</div>` : `<div class="mk" style="background:${col}"></div>`;
       const sz = stop > 0 ? 22 : 16;
       const m = L.marker([g.lat, g.lng], { icon: L.divIcon({ className: '', html, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }) }).addTo(layerPts);
-      m.bindPopup(`<b>${esc(r.client)}</b><br>${esc(s.code)} · № ${r.n}${stop ? T(' · остановка ', ' · зупинка ') + stop : ''}<br>${esc(r.q.replace(/^нп:/, '').split('|')[0])}<br><span style="color:#6b7280">${g.manual ? esc(T('поправлено вручную', 'виправлено вручну')) + (g.who ? ' — ' + esc(g.who) : '') + (g.at ? ', ' + fmtDT(g.at) : '') : esc(T('найдено: ', 'знайдено: ') + (g.label || ''))}</span>${z.text ? `<br><i>${esc(z.text)}</i>` : ''}
-        <div class="bar" style="margin-top:6px"><button class="btn sm" type="button" data-move="${esc(r.q)}">${T('Переместить', 'Перемістити')}</button>${g.manual ? `<button class="btn sm" type="button" data-reset="${esc(r.q)}">${T('Вернуть найденную', 'Повернути знайдену')}</button>` : ''}</div>`);
+      m.bindPopup(`<b>${esc(r.client)}</b><br>${esc(s.code)} · № ${r.n}${stop ? T(' · остановка ', ' · зупинка ') + stop : ''}<br>${esc(qq.replace(/^нп:/, '').split('|')[0])}${qq !== r.q ? ' <i>' + T('(основной адрес)', '(основна адреса)') + '</i>' : ''}<br><span style="color:#6b7280">${g.manual ? esc(T('поправлено вручную', 'виправлено вручну')) + (g.who ? ' — ' + esc(g.who) : '') + (g.at ? ', ' + fmtDT(g.at) : '') : esc(T('найдено: ', 'знайдено: ') + (g.label || ''))}</span>${z.text ? `<br><i>${esc(z.text)}</i>` : ''}
+        <div class="bar" style="margin-top:6px"><button class="btn sm" type="button" data-move="${esc(qq)}">${T('Переместить', 'Перемістити')}</button>${g.manual ? `<button class="btn sm" type="button" data-reset="${esc(qq)}">${T('Вернуть найденную', 'Повернути знайдену')}</button>` : ''}</div>`);
       m._pt = s.no + '|' + r.n; bounds.push([g.lat, g.lng]);
     }
   }
@@ -1140,7 +1152,7 @@ const Routes = {
   busy: false,
   pts(s) {                       // уникальные точки листа: [{q, c:[lat,lng]}]
     const seen = new Set(), out = [];
-    for (const r of s.rows) { const g = r.q && R.geo[r.q]; if (!g || g.nf || seen.has(r.q)) continue; seen.add(r.q); out.push({ q: r.q, c: [g.lat, g.lng] }); }
+    for (const r of s.rows) { const q = r.q && effQ(r), g = q && R.geo[q]; if (!g || g.nf || seen.has(q)) continue; seen.add(q); out.push({ q, c: [g.lat, g.lng] }); }
     return out;
   },
   key(s) { const w = whOf(s) || [0, 0]; return s.no + '|' + w[0].toFixed(5) + ',' + w[1].toFixed(5) + '|' + this.pts(s).map(p => p.c[0].toFixed(5) + ',' + p.c[1].toFixed(5)).join(';'); },
@@ -1211,12 +1223,17 @@ const Geo = {
     await findWarehouses();
     if (my !== this.run) return;
     const qs = [...new Set(R.report.sheets.flatMap(s => s.rows.map(r => r.q)).filter(q => q && !R.geo[q]))];
+    // запасные основные адреса — для строк, где адрес из примечания не найден (добавляются по ходу)
+    const more = () => R.report.sheets.flatMap(s => s.rows).filter(r => r.q2 && R.geo[r.q] && R.geo[r.q].nf && !R.geo[r.q2] && !qs.includes(r.q2)).map(r => r.q2);
+    qs.push(...more());
     let batch = [];
-    for (const q of qs) {
+    for (let i = 0; i < qs.length; i++) {
+      const q = qs[i];
       if (my !== this.run || this.pause) break;
       R.geo[q] = await geocode(q);
       if (my !== this.run) return;
       batch.push(q);
+      if (R.geo[q].nf) qs.push(...new Set(more()));
       refreshAll();
       if (batch.length >= 5) { this.send(batch); batch = []; }
       await sleep(1100);
@@ -1233,7 +1250,7 @@ const Geo = {
     const set = qs ? new Set(qs) : null, items = [], rows = [], zone = [];
     if (qs) qs.forEach(q => { const g = R.geo[q]; if (g && g.src !== 'справочник') items.push({ q, lat: g.lat, lng: g.lng, house: g.house, label: g.label, src: g.src, nf: g.nf, manual: g.manual }); });
     for (const s of R.report.sheets) for (const r of s.rows) {
-      if (s.type !== 'city' || !r.q || !R.geo[r.q] || (set && !set.has(r.q))) continue;
+      if (s.type !== 'city' || !r.q || !R.geo[r.q] || (set && !set.has(r.q) && !set.has(r.q2))) continue;
       rows.push({ date: s.date, no: s.no, n: r.n });
       const z = zoneStatus(s, r);
       if (z.issue) zone.push({ date: s.date, no: s.no, n: r.n, ...z.issue });
