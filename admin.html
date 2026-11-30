@@ -389,7 +389,7 @@ const I18N_UK = {
   'События задания': 'Події завдання', 'Период': 'Період', 'Сотрудник': 'Працівник', 'Тип события': 'Тип події',
   'Сегодня': 'Сьогодні', 'Вчера': 'Учора', '7 дней': '7 днів', '30 дней': '30 днів', 'Всё время': 'Увесь час', 'Свой период': 'Свій період',
   'С даты': 'З дати', 'По дату': 'По дату', 'Все сотрудники': 'Усі працівники', 'Все события': 'Усі події',
-  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
+  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Сделать альбомными': 'Зробити альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
   'Время': 'Час', 'Кто': 'Хто', 'Событие': 'Подія', 'Задание · товар': 'Завдання · товар', 'Подробности': 'Деталі',
   'Показать ещё': 'Показати ще', 'За этот период событий нет': 'За цей період подій немає',
   'Вход в приложение': 'Вхід у застосунок', 'Вход в админку': 'Вхід до адмінки', 'Неверный пароль': 'Неправильний пароль',
@@ -510,6 +510,8 @@ const I18N_RX = [
   [/^([\d.,]+) Мп$/, m => `${m[1]} Мп`],
   [/^Повернуто фото: (\d+)\. Из них уже на сайте: (\d+) — там старая версия$/, m => `Повернуто фото: ${m[1]}. З них уже на сайті: ${m[2]} — там стара версія`],
   [/^Повернуто фото: (\d+)$/, m => `Повернуто фото: ${m[1]}`],
+  [/^Из них уже на сайте: (\d+) — там старая версия$/, m => `З них уже на сайті: ${m[1]} — там стара версія`],
+  [/^Повороты фото не загрузились: (.*)$/, m => `Повороти фото не завантажились: ${m[1]}`],
   [/^([\d.,]+) МБ$/, m => `${m[1]} МБ`],
   [/^код 1С (.+)$/, m => `код 1С ${m[1]}`],
   [/^создано (.+)$/, m => `створено ${m[1]}`],
@@ -708,7 +710,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a23';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a24';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -761,7 +763,10 @@ let ROT = {};
 const rotKey = u => String(u || '').replace(/\/v\d+\//, '/').replace(/_(web|light)(\.[a-z0-9]+)$/i, '$2');
 const rotOf = u => ROT[rotKey(u)] || 0;
 function setRot(map) { ROT = {}; Object.entries(map || {}).forEach(([u, d]) => { if (+d) ROT[rotKey(u)] = +d; }); }
-async function loadRot() { try { const r = await api('/photo/admin/photo-rot'); const was = JSON.stringify(ROT); setRot(r.rot); return JSON.stringify(ROT) !== was; } catch (_) { return false; } }
+async function loadRot() {
+  try { const r = await api('/photo/admin/photo-rot'); const was = JSON.stringify(ROT); setRot(r.rot); return JSON.stringify(ROT) !== was; }
+  catch (e) { toast('Повороты фото не загрузились: ' + e.message); return false; }
+}
 function cld(url, t) {
   if (!url) return '';
   const d = rotOf(url), tr = [d ? 'a_' + d : '', t].filter(Boolean).join('/');
@@ -1535,7 +1540,7 @@ async function viewItem(taskId, itemId) {
       <div class="bar">${statusPill(it)} ${itemFlags(it).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}</div></div>
     <div class="split">
       <div class="card">
-        <div class="bar" style="justify-content:space-between;margin-bottom:10px"><b>Фото · ${n}</b>
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px"><span class="bar"><b>Фото · ${n}</b>${photos.some(p => p.height > p.width && !rotOf(p.file_url)) ? '<button type="button" class="btn sm" id="i-land">Сделать альбомными</button>' : ''}</span>
           <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото"><button type="button" data-bg="orig" class="${bgMode === 'orig' ? 'on' : ''}">Оригинал</button><button type="button" data-bg="web" class="${bgMode === 'web' ? 'on' : ''}">Белый фон</button><button type="button" data-bg="light" class="${bgMode === 'light' ? 'on' : ''}">Засветка</button></span></div>
         <div class="mu" style="margin:-4px 0 10px;font-size:12.5px">минимум ${MIN_PHOTOS}, максимум ${MAX_PHOTOS} · первое — этикетка коробки · белый фон и засветка делаются автоматически через несколько секунд после загрузки</div>
         ${n ? `<div class="mu x1c-sum">${xl.length ? `<span>Для 1С: ${xl.length} фото, главное —</span> <span class="mono">${esc(expName(it, 1))}</span>` : '<span>Для 1С фото не выбраны</span>'}${cfg[String(it.id)] ? ' · <button type="button" class="btn sm" id="x-reset">Как по умолчанию</button>' : ''}</div>` : ''}
@@ -1606,6 +1611,14 @@ async function viewItem(taskId, itemId) {
   view.querySelectorAll('[data-xmain]').forEach(b => b.onclick = e => { e.stopPropagation(); saveX(order(b.dataset.xmain, new Set(xl.map(p => p.photo_uid)))); });
   view.querySelectorAll('.x1c label').forEach(l => l.onclick = e => e.stopPropagation());
   if ($('#x-reset')) $('#x-reset').onclick = () => saveX([]);
+  if ($('#i-land')) $('#i-land').onclick = async () => {
+    const b = $('#i-land'); b.disabled = true;
+    const uids = photos.filter(p => p.height > p.width && !rotOf(p.file_url)).map(p => p.photo_uid);
+    try {
+      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: uids, add: 270 } });
+      setRot(r.rot); if (r.on_site) toast('Из них уже на сайте: ' + r.on_site + ' — там старая версия'); viewItem(taskId, itemId);
+    } catch (err) { toast(err.message); b.disabled = false; }
+  };
   view.querySelectorAll('[data-rot]').forEach(b => b.onclick = async e => {
     e.stopPropagation(); b.disabled = true;
     try {
@@ -1785,8 +1798,7 @@ function enterApp() {
   document.title = 'Зеніт-Авто.фото — админка';
   $('#auth').innerHTML = '';
   drawWho();
-  route();
-  loadRot().then(ch => { if (ch) route(); });
+  loadRot().finally(route);   // сначала повороты, потом страница — иначе фото покажутся неповёрнутыми
 }
 $('#logout').onclick = async () => {
   if (!confirm('Выйти из админки?')) return;
