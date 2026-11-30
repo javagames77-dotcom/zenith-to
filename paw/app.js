@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v23';
+const APP_VERSION = 'v24';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -901,12 +901,36 @@ function drawItem(taskId, itemId) {
   offerLink(taskId, it);
   const sp = sitePh(taskId, it); bindSitePhotos(sp && sp.photos);
 }
+// Телефон держат горизонтально, а камера иногда сохраняет кадр книжным (всё повёрнуто на 90°).
+// Книжный снимок сами разворачиваем в альбомный. Сторона — по датчику наклона:
+// левый край телефона вверх → по часовой, иначе (правый край вверх или датчика нет) → против часовой.
+let tilt = null;
+window.addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity;
+  if (g && typeof g.x === 'number') tilt = { x: g.x, t: Date.now() };
+});
+async function toLandscape(file) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    if (bmp.height <= bmp.width) { if (bmp.close) bmp.close(); return file; }       // уже альбомный — не трогаем
+    if (!tilt || Date.now() - tilt.t > 1500) await new Promise(r => setTimeout(r, 400));   // дать датчику проснуться
+    const cw = !!(tilt && Date.now() - tilt.t < 3000 && tilt.x < -4);
+    const c = document.createElement('canvas'); c.width = bmp.height; c.height = bmp.width;
+    const x = c.getContext('2d');
+    if (cw) { x.translate(c.width, 0); x.rotate(Math.PI / 2); } else { x.translate(0, c.height); x.rotate(-Math.PI / 2); }
+    x.drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    c.width = c.height = 0;
+    return blob && blob.size > 1000 ? new File([blob], file.name || 'photo.jpg', { type: 'image/jpeg' }) : file;
+  } catch (_) { return file; }                                                    // не вышло — отправляем как есть
+}
 function takePhoto(taskId, it, n) {
   if (n >= MAX_PHOTOS) { toast('Уже ' + MAX_PHOTOS + ' фото — это максимум'); return; }
   const cam = $('#cam');
   cam.value = '';
   cam.onchange = async () => {
-    const file = cam.files && cam.files[0];
+    let file = cam.files && cam.files[0];
     if (!file) return;
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
       toast(file.type === 'image/heic' || file.type === 'image/heif'
@@ -915,6 +939,7 @@ function takePhoto(taskId, it, n) {
       return;
     }
     // Как в GhostAudit: снимок сразу переводим в base64 и храним в очереди строкой.
+    file = await toLandscape(file);
     let b64;
     try { b64 = await fileToBase64(file); } catch (_) { b64 = ''; }
     if (!b64) { toast('Не удалось прочитать фото, снимите ещё раз', 4000); return; }
