@@ -712,7 +712,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a25';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a26';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1638,11 +1638,13 @@ async function viewItem(taskId, itemId) {
   if ($('#x-reset')) $('#x-reset').onclick = () => saveX([]);
   bindOrient(photos, 'i', () => viewItem(taskId, itemId));
   view.querySelectorAll('[data-rot]').forEach(b => b.onclick = async e => {
-    e.stopPropagation(); b.disabled = true;
+    e.stopPropagation(); if (view.dataset.busy) return; view.dataset.busy = '1';
+    view.querySelectorAll('[data-rot],[data-or]').forEach(x => x.disabled = true);   // пока ждём ответ — не жмём второй раз
     try {
-      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: [b.dataset.rot], mode: '90' } });
-      setRot(r); if (r.on_site) toast('Это фото уже на сайте — там осталась старая версия'); viewItem(taskId, itemId);
-    } catch (err) { toast(err.message); b.disabled = false; }
+      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: [b.dataset.rot], mode: 'a' + ((rotP(photos.find(x => x.photo_uid === b.dataset.rot)) + 90) % 360) } });
+      setRot(r); if (r.on_site) toast('Это фото уже на сайте — там осталась старая версия');
+    } catch (err) { toast(err.message); }
+    delete view.dataset.busy; viewItem(taskId, itemId);
   });
   view.querySelectorAll('figure[data-k]').forEach(f => {
     f.onclick = () => openLB(photos, +f.dataset.k);
