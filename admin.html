@@ -389,7 +389,7 @@ const I18N_UK = {
   'События задания': 'Події завдання', 'Период': 'Період', 'Сотрудник': 'Працівник', 'Тип события': 'Тип події',
   'Сегодня': 'Сьогодні', 'Вчера': 'Учора', '7 дней': '7 днів', '30 дней': '30 днів', 'Всё время': 'Увесь час', 'Свой период': 'Свій період',
   'С даты': 'З дати', 'По дату': 'По дату', 'Все сотрудники': 'Усі працівники', 'Все события': 'Усі події',
-  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Сделать альбомными': 'Зробити альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
+  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Книжные': 'Книжкові', 'Альбомные': 'Альбомні', 'Все фото уже альбомные': 'Усі фото вже альбомні', 'Все фото уже книжные': 'Усі фото вже книжкові', 'Ориентация фото': 'Орієнтація фото', 'Повернуть альбомные фото на 90° по часовой': 'Повернути альбомні фото на 90° за годинниковою', 'Повернуть книжные фото на 90° против часовой': 'Повернути книжкові фото на 90° проти годинникової', 'Сделать альбомными': 'Зробити альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
   'Время': 'Час', 'Кто': 'Хто', 'Событие': 'Подія', 'Задание · товар': 'Завдання · товар', 'Подробности': 'Деталі',
   'Показать ещё': 'Показати ще', 'За этот период событий нет': 'За цей період подій немає',
   'Вход в приложение': 'Вхід у застосунок', 'Вход в админку': 'Вхід до адмінки', 'Неверный пароль': 'Неправильний пароль',
@@ -510,6 +510,8 @@ const I18N_RX = [
   [/^([\d.,]+) Мп$/, m => `${m[1]} Мп`],
   [/^Повернуто фото: (\d+)\. Из них уже на сайте: (\d+) — там старая версия$/, m => `Повернуто фото: ${m[1]}. З них уже на сайті: ${m[2]} — там стара версія`],
   [/^Повернуто фото: (\d+)$/, m => `Повернуто фото: ${m[1]}`],
+  [/^Книжные · (\d+)$/, m => `Книжкові · ${m[1]}`],
+  [/^Альбомные · (\d+)$/, m => `Альбомні · ${m[1]}`],
   [/^Из них уже на сайте: (\d+) — там старая версия$/, m => `З них уже на сайті: ${m[1]} — там стара версія`],
   [/^Повороты фото не загрузились: (.*)$/, m => `Повороти фото не завантажились: ${m[1]}`],
   [/^([\d.,]+) МБ$/, m => `${m[1]} МБ`],
@@ -710,7 +712,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a24';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a25';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -758,24 +760,31 @@ const num = v => Number(v) || 0;
 const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const fmtMB = b => b ? (b / 1048576).toFixed(b < 1048576 ? 2 : 1) + ' МБ' : '—';
 const fmtMP = (w, h) => w && h ? ((w * h) / 1e6).toFixed(1) + ' Мп' : '—';
-// поворот фото (снято горизонтально, сохранилось книжным): ссылка на оригинал → градусы; поворот идёт первым
-let ROT = {};
+// поворот фото (снято горизонтально, сохранилось книжным): по id фото → градусы по часовой.
+// По ссылке — только там, где id фото нет (первое фото в списках). Поворот в ссылке Cloudinary идёт первым.
+let ROT = {}, ROTU = {};
 const rotKey = u => String(u || '').replace(/\/v\d+\//, '/').replace(/_(web|light)(\.[a-z0-9]+)$/i, '$2');
-const rotOf = u => ROT[rotKey(u)] || 0;
-function setRot(map) { ROT = {}; Object.entries(map || {}).forEach(([u, d]) => { if (+d) ROT[rotKey(u)] = +d; }); }
-async function loadRot() {
-  try { const r = await api('/photo/admin/photo-rot'); const was = JSON.stringify(ROT); setRot(r.rot); return JSON.stringify(ROT) !== was; }
-  catch (e) { toast('Повороты фото не загрузились: ' + e.message); return false; }
+function setRot(r) {
+  ROT = {}; ROTU = {};
+  Object.entries((r && r.rot) || {}).forEach(([u, d]) => { if (+d) ROT[rotKey(u)] = +d; });
+  Object.entries((r && r.rot_uid) || {}).forEach(([u, d]) => { if (+d) ROTU[u] = +d; });
 }
-function cld(url, t) {
+async function loadRot() {
+  try { setRot(await api('/photo/admin/photo-rot')); }
+  catch (e) { toast('Повороты фото не загрузились: ' + e.message); }
+}
+const rotP = p => (p && p.photo_uid ? ROTU[p.photo_uid] : ROT[rotKey(p && p.file_url)]) || 0;
+function cld(url, t, deg) {
   if (!url) return '';
-  const d = rotOf(url), tr = [d ? 'a_' + d : '', t].filter(Boolean).join('/');
+  const d = deg === undefined ? (ROT[rotKey(url)] || 0) : deg, tr = [d ? 'a_' + d : '', t].filter(Boolean).join('/');
   return tr ? url.replace('/image/upload/', '/image/upload/' + tr + '/') : url;
 }
-const rotDims = p => (rotOf(p.file_url) % 180) ? [p.height, p.width] : [p.width, p.height];
-const thumbUrl = u => cld(u, 'c_fill,w_120,h_120,q_auto,f_auto');
-const midUrl = u => cld(u, 'c_fill,w_420,h_420,q_auto,f_auto');
-const bigUrl = u => cld(u, 'c_limit,w_1800,h_1800,q_auto,f_auto');
+const rotDims = p => (rotP(p) % 180) ? [p.height, p.width] : [p.width, p.height];
+const isPortrait = p => { const [w, h] = rotDims(p); return w && h && h > w; };
+const isLand = p => { const [w, h] = rotDims(p); return w && h && w >= h; };
+const thumbUrl = (u, d) => cld(u, 'c_fill,w_120,h_120,q_auto,f_auto', d);
+const midUrl = (u, d) => cld(u, 'c_fill,w_420,h_420,q_auto,f_auto', d);
+const bigUrl = (u, d) => cld(u, 'c_limit,w_1800,h_1800,q_auto,f_auto', d);
 // «Каталожная» версия на белом фоне: тот же файл с суффиксом _web
 const verUrl = (u, suf) => u ? u.replace(/\/v\d+\//, '/').replace(/(\.[a-z0-9]+)$/i, suf + '$1') : '';
 const webUrl = u => verUrl(u, '_web');      // вырезано на белом
@@ -1159,6 +1168,31 @@ function taskVisible(items, everything) {
   return list.sort(cmp);
 }
 async function loadTask(id) { const d = await api('/photo/task?task_id=' + id); taskCache[id] = d; return d; }
+// переключатель «Книжные | Альбомные» для фото товара или всего задания.
+// Альбомные: книжные фото поворачиваем на 90° против часовой. Книжные: альбомные — на 90° по часовой (отмена).
+function orientSwitch(list, k) {
+  const st = list.filter(p => p.status === 'stored' || !p.status);
+  const nP = st.filter(isPortrait).length, nL = st.filter(isLand).length;
+  return `<span class="tabs" style="margin:0;border:0" role="group" aria-label="Ориентация фото">`
+    + `<button type="button" data-or="${k}-p" class="${nP && !nL ? 'on' : ''}" title="Повернуть альбомные фото на 90° по часовой">Книжные${nP && nL ? ' · ' + nP : ''}</button>`
+    + `<button type="button" data-or="${k}-l" class="${nL && !nP ? 'on' : ''}" title="Повернуть книжные фото на 90° против часовой">Альбомные${nP && nL ? ' · ' + nL : ''}</button></span>`;
+}
+function bindOrient(list, k, done) {
+  view.querySelectorAll(`[data-or^="${k}-"]`).forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    const land = b.dataset.or.endsWith('-l');
+    const st = list.filter(p => p.status === 'stored' || !p.status);
+    const uids = st.filter(land ? isPortrait : isLand).map(p => p.photo_uid);
+    if (!uids.length) { toast(land ? 'Все фото уже альбомные' : 'Все фото уже книжные'); return; }
+    b.disabled = true;
+    try {
+      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: uids, mode: land ? 'land' : 'port' } });
+      setRot(r);
+      toast('Повернуто фото: ' + uids.length + (r.on_site ? '. Из них уже на сайте: ' + r.on_site + ' — там старая версия' : ''));
+      done();
+    } catch (err) { toast(err.message); b.disabled = false; }
+  });
+}
 async function viewTask(id) {
   navOn('tasks');
   if (!taskCache[id]) loading();
@@ -1182,7 +1216,7 @@ async function viewTask(id) {
   view.innerHTML = `
     <div class="crumb"><a href="#tasks">← Задания</a></div>
     <div class="hd"><div><h1>${esc(t.title)}</h1><div class="sub">${esc(t.file_name || 'без файла')} · создано ${fmtDate(t.created_at)}${t.status === 'closed' ? ' <span class="pill ok">закрыто</span>' : ''}</div></div>
-      <div class="bar"><label class="mu" for="t-ph">Фотограф</label><select class="in" id="t-ph" aria-label="Фотограф задания"><option>${esc(t.photographer || '—')}</option></select><button class="btn pri" type="button" id="x-site">Отправить на сайт</button><button class="btn" type="button" id="x-land" title="Все книжные фото задания повернуть на 90° против часовой">Сделать фото альбомными</button><button class="btn" type="button" id="x1c">Выгрузка в 1С</button><button class="btn" type="button" id="xls">Отчёт Excel</button>${Auth.isAdmin() ? `<a class="btn" href="#audit-${num(t.id)}">Журнал</a>` : ''}<button class="btn" type="button" id="t-close">${t.status === 'closed' ? 'Открыть снова' : 'Закрыть задание'}</button><button class="btn" type="button" id="refresh">Обновить</button></div></div>
+      <div class="bar"><label class="mu" for="t-ph">Фотограф</label><select class="in" id="t-ph" aria-label="Фотограф задания"><option>${esc(t.photographer || '—')}</option></select><button class="btn pri" type="button" id="x-site">Отправить на сайт</button>${orientSwitch(items.flatMap(i => (i.photos || []).filter(p => p.file_url)), 't')}<button class="btn" type="button" id="x1c">Выгрузка в 1С</button><button class="btn" type="button" id="xls">Отчёт Excel</button>${Auth.isAdmin() ? `<a class="btn" href="#audit-${num(t.id)}">Журнал</a>` : ''}<button class="btn" type="button" id="t-close">${t.status === 'closed' ? 'Открыть снова' : 'Закрыть задание'}</button><button class="btn" type="button" id="refresh">Обновить</button></div></div>
     ${t.source === 'intake' ? `<div class="card intake-hd st-${ist[0]}"><div><b>Приёмка товара</b>${t.intake_brand ? ` · <span>бренд</span> <b data-noi18n>${esc(t.intake_brand)}</b>` : ''} ·
         ${t.finished_at ? `<span>передано завскладу ${fmtDate(t.finished_at)}</span>` : '<span>фотограф ещё снимает</span>'}
         <div class="ih-st">${ist[0] === 'ok' ? `<b>Данные для 1С проверены</b>${verLast ? ` · <span data-noi18n>${esc(verLast.verified_by || '')}</span>, ${fmtDate(verLast.verified_at)}` : ''}`
@@ -1218,7 +1252,7 @@ async function viewTask(id) {
     const list = shown = taskVisible(items);
     body.innerHTML = list.map(i => {
       const ph = (i.photos || []).filter(p => p.file_url);
-      const th = ph.slice(0, 5).map((p, k) => `<img src="${esc(thumbUrl(p.file_url))}" alt="" loading="lazy" class="${k === 0 ? 'first' : ''}">`).join('');
+      const th = ph.slice(0, 5).map((p, k) => `<img src="${esc(thumbUrl(p.file_url, rotP(p)))}" alt="" loading="lazy" class="${k === 0 ? 'first' : ''}">`).join('');
       return `<tr class="click" data-href="#item-${num(t.id)}-${num(i.id)}" tabindex="0">
         <td class="ck"><input type="checkbox" data-ck="${num(i.id)}"${picked.has(num(i.id)) ? ' checked' : ''} aria-label="Выбрать товар"></td>
         <td class="mu">${esc(i.row_no ?? '')}</td>
@@ -1275,16 +1309,7 @@ async function viewTask(id) {
   };
   $('#x1c').onclick = () => openExport(id).catch(e => toast(e.message));
   $('#x-site').onclick = () => openSiteSend(id, () => pollSite(), [...picked]);
-  $('#x-land').onclick = async () => {
-    if (!confirm('Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.')) return;
-    const b = $('#x-land'); b.disabled = true;
-    try {
-      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { task_id: num(id) } });
-      setRot(r.rot);
-      toast(r.rotated ? 'Повернуто фото: ' + r.rotated + (r.on_site ? '. Из них уже на сайте: ' + r.on_site + ' — там старая версия' : '') : 'Книжных фото нет — все уже альбомные');
-      viewTask(id);
-    } catch (e) { toast(e.message); b.disabled = false; }
-  };
+  bindOrient(items.flatMap(i => (i.photos || []).filter(p => p.file_url)), 't', () => { delete taskCache[id]; viewTask(id); });
   // статус отправки на сайт у товаров; пока что-то отправляется — обновляем каждые 5 секунд
   const pollSite = async () => {
     clearTimeout(pollSite._t);
@@ -1336,10 +1361,10 @@ function expList(it, cfg) {
 const expPart = v => String(v || '').trim().replace(/[\s\/\\.]+/g, '').replace(/[^0-9A-Za-z-]/g, '');
 const expName = (it, n) => `w_${expPart(it.brand)}_${expPart(it.article)}_${n}.jpg`;
 // белый фон / засветка: срезаем пустые поля и вписываем деталь крупно в альбомный кадр (как при отправке на сайт)
-const expSrc = (u, v) => v === 'web' || v === 'light'
-  ? cld(v === 'web' ? webUrl(u) : lightUrl(u), `e_trim:10/c_pad,w_944,h_630,b_white/c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`)
-  : cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`);
-const expSrcOrig = u => cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`);
+const expSrc = (u, v, d) => v === 'web' || v === 'light'
+  ? cld(v === 'web' ? webUrl(u) : lightUrl(u), `e_trim:10/c_pad,w_944,h_630,b_white/c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`, d)
+  : cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`, d);
+const expSrcOrig = (u, d) => cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`, d);
 window.addEventListener('hashchange', () => document.querySelectorAll('.xov').forEach(x => x.remove()));   // окно выгрузки не остаётся поверх другого экрана
 async function openExport(taskId) {
   const d = await loadTask(taskId), cfg = await loadExpCfg(taskId, true);
@@ -1414,7 +1439,7 @@ async function openExport(taskId) {
       const worker = async () => {
         while (queue.length) {
           const x = queue.shift(); let blob = null;
-          try { blob = await get(expSrc(x.p.file_url, o.v)); } catch (_) { try { blob = await get(expSrcOrig(x.p.file_url)); } catch (_) { fails.push(x.name); } }
+          try { blob = await get(expSrc(x.p.file_url, o.v, rotP(x.p))); } catch (_) { try { blob = await get(expSrcOrig(x.p.file_url, rotP(x.p))); } catch (_) { fails.push(x.name); } }
           if (blob) dir.file(x.name, blob);
           done++; pr.textContent = 'Фото ' + done + ' из ' + out.length;
         }
@@ -1540,14 +1565,14 @@ async function viewItem(taskId, itemId) {
       <div class="bar">${statusPill(it)} ${itemFlags(it).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}</div></div>
     <div class="split">
       <div class="card">
-        <div class="bar" style="justify-content:space-between;margin-bottom:10px"><span class="bar"><b>Фото · ${n}</b>${photos.some(p => p.height > p.width && !rotOf(p.file_url)) ? '<button type="button" class="btn sm" id="i-land">Сделать альбомными</button>' : ''}</span>
+        <div class="bar" style="justify-content:space-between;margin-bottom:10px"><span class="bar"><b>Фото · ${n}</b>${n ? orientSwitch(photos, 'i') : ''}</span>
           <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото"><button type="button" data-bg="orig" class="${bgMode === 'orig' ? 'on' : ''}">Оригинал</button><button type="button" data-bg="web" class="${bgMode === 'web' ? 'on' : ''}">Белый фон</button><button type="button" data-bg="light" class="${bgMode === 'light' ? 'on' : ''}">Засветка</button></span></div>
         <div class="mu" style="margin:-4px 0 10px;font-size:12.5px">минимум ${MIN_PHOTOS}, максимум ${MAX_PHOTOS} · первое — этикетка коробки · белый фон и засветка делаются автоматически через несколько секунд после загрузки</div>
         ${n ? `<div class="mu x1c-sum">${xl.length ? `<span>Для 1С: ${xl.length} фото, главное —</span> <span class="mono">${esc(expName(it, 1))}</span>` : '<span>Для 1С фото не выбраны</span>'}${cfg[String(it.id)] ? ' · <button type="button" class="btn sm" id="x-reset">Как по умолчанию</button>' : ''}</div>` : ''}
         ${n < MIN_PHOTOS ? `<div class="note">${n ? 'Снято ' + n + ' из минимум ' + MIN_PHOTOS : 'Фото ещё нет'}.</div>` : ''}
         ${n ? `<div class="gal">${photos.map((p, k) => `
           <figure class="${k === 0 ? 'first' : ''}" data-k="${k}" tabindex="0" role="button" aria-label="Открыть фото ${esc(p.file_name)}">
-            <img src="${esc(midUrl(pick(p.file_url)))}" alt="" loading="lazy" data-orig="${esc(midUrl(p.file_url))}" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.closest('figure').querySelector('.noweb').hidden=false}">
+            <img src="${esc(midUrl(pick(p.file_url), rotP(p)))}" alt="" loading="lazy" data-orig="${esc(midUrl(p.file_url, rotP(p)))}" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.closest('figure').querySelector('.noweb').hidden=false}">
             <figcaption><span class="fn" title="${esc(p.file_name)}">${esc(p.file_name)}</span>
               <span class="mu">${rotDims(p)[0] || '—'}×${rotDims(p)[1] || '—'} · ${fmtMP(p.width, p.height)} · ${fmtMB(p.size_bytes)}</span>
               ${lowRes(p) ? '<span><span class="pill wa">низкое разрешение</span></span>' : ''}
@@ -1611,19 +1636,12 @@ async function viewItem(taskId, itemId) {
   view.querySelectorAll('[data-xmain]').forEach(b => b.onclick = e => { e.stopPropagation(); saveX(order(b.dataset.xmain, new Set(xl.map(p => p.photo_uid)))); });
   view.querySelectorAll('.x1c label').forEach(l => l.onclick = e => e.stopPropagation());
   if ($('#x-reset')) $('#x-reset').onclick = () => saveX([]);
-  if ($('#i-land')) $('#i-land').onclick = async () => {
-    const b = $('#i-land'); b.disabled = true;
-    const uids = photos.filter(p => p.height > p.width && !rotOf(p.file_url)).map(p => p.photo_uid);
-    try {
-      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: uids, add: 270 } });
-      setRot(r.rot); if (r.on_site) toast('Из них уже на сайте: ' + r.on_site + ' — там старая версия'); viewItem(taskId, itemId);
-    } catch (err) { toast(err.message); b.disabled = false; }
-  };
+  bindOrient(photos, 'i', () => viewItem(taskId, itemId));
   view.querySelectorAll('[data-rot]').forEach(b => b.onclick = async e => {
     e.stopPropagation(); b.disabled = true;
     try {
-      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: [b.dataset.rot], add: 90 } });
-      setRot(r.rot); if (r.on_site) toast('Это фото уже на сайте — там осталась старая версия'); viewItem(taskId, itemId);
+      const r = await api('/photo/admin/photo-rotate', { method: 'POST', body: { photo_uids: [b.dataset.rot], mode: '90' } });
+      setRot(r); if (r.on_site) toast('Это фото уже на сайте — там осталась старая версия'); viewItem(taskId, itemId);
     } catch (err) { toast(err.message); b.disabled = false; }
   });
   view.querySelectorAll('figure[data-k]').forEach(f => {
@@ -1673,7 +1691,7 @@ function exportTaskXlsx(d) {
   const P = [['№ з/п', 'Код1С8', 'Артикул', 'Бренд', ...['№ фото', 'Имя файла', 'Оригинал', 'Белый фон', 'Засветка', 'Ширина', 'Высота', 'Размер, МБ', 'Снято'].map(I18N.t)]];
   items.forEach(it => stored(it).forEach(p => P.push([
     it.row_no == null ? '' : num(it.row_no), it.code_1c || '', it.article || '', it.brand || '', num(p.photo_index), p.file_name,
-    cld(p.file_url, ''), cld(webUrl(p.file_url), ''), cld(lightUrl(p.file_url), ''), num(rotDims(p)[0]) || '', num(rotDims(p)[1]) || '',
+    cld(p.file_url, '', rotP(p)), cld(webUrl(p.file_url), '', rotP(p)), cld(lightUrl(p.file_url), '', rotP(p)), num(rotDims(p)[0]) || '', num(rotDims(p)[1]) || '',
     p.size_bytes ? Math.round(p.size_bytes / 10485.76) / 100 : '', p.shot_at ? new Date(p.shot_at).toLocaleString('ru-RU') : ''
   ])));
   const wp = XLSX.utils.aoa_to_sheet(P);
@@ -2455,11 +2473,11 @@ function closeLB() { $('#lb').classList.remove('on'); $('#lb-img').src = ''; if 
 function drawLB() {
   const p = lb.list[lb.k];
   const img = $('#lb-img');
-  img.onerror = () => { if (img.dataset.fallback !== '1') { img.dataset.fallback = '1'; img.src = bigUrl(p.file_url); } };
+  img.onerror = () => { if (img.dataset.fallback !== '1') { img.dataset.fallback = '1'; img.src = bigUrl(p.file_url, rotP(p)); } };
   img.dataset.fallback = '';
-  img.src = bigUrl(pick(p.file_url));
+  img.src = bigUrl(pick(p.file_url), rotP(p));
   $('#lb-img').alt = p.file_name;
-  $('#lb-cap').innerHTML = `<span class="mono">${esc(p.file_name)}</span><span>${rotDims(p)[0]}×${rotDims(p)[1]} · ${fmtMP(p.width, p.height)} · ${fmtMB(p.size_bytes)}</span><span>${lb.k + 1} / ${lb.list.length}</span><a href="${esc(cld(p.file_url, ''))}" target="_blank" rel="noopener">Оригинал ↗</a><a href="${esc(cld(webUrl(p.file_url), ''))}" target="_blank" rel="noopener">Белый фон ↗</a><a href="${esc(cld(lightUrl(p.file_url), ''))}" target="_blank" rel="noopener">Засветка ↗</a>`;
+  $('#lb-cap').innerHTML = `<span class="mono">${esc(p.file_name)}</span><span>${rotDims(p)[0]}×${rotDims(p)[1]} · ${fmtMP(p.width, p.height)} · ${fmtMB(p.size_bytes)}</span><span>${lb.k + 1} / ${lb.list.length}</span><a href="${esc(cld(p.file_url, '', rotP(p)))}" target="_blank" rel="noopener">Оригинал ↗</a><a href="${esc(cld(webUrl(p.file_url), '', rotP(p)))}" target="_blank" rel="noopener">Белый фон ↗</a><a href="${esc(cld(lightUrl(p.file_url), '', rotP(p)))}" target="_blank" rel="noopener">Засветка ↗</a>`;
 }
 $('#lb').addEventListener('click', e => {
   const a = e.target.dataset.lb;
