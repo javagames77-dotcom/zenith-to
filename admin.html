@@ -706,7 +706,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a21';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a22';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1307,7 +1307,10 @@ function expList(it, cfg) {
 }
 const expPart = v => String(v || '').trim().replace(/[\s\/\\.]+/g, '').replace(/[^0-9A-Za-z-]/g, '');
 const expName = (it, n) => `w_${expPart(it.brand)}_${expPart(it.article)}_${n}.jpg`;
-const expSrc = (u, v) => cld(v === 'web' ? webUrl(u) : v === 'light' ? lightUrl(u) : u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`);
+// белый фон / засветка: срезаем пустые поля и вписываем деталь крупно в альбомный кадр (как при отправке на сайт)
+const expSrc = (u, v) => v === 'web' || v === 'light'
+  ? cld(v === 'web' ? webUrl(u) : lightUrl(u), `e_trim:10/c_pad,w_944,h_630,b_white/c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`)
+  : cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`);
 const expSrcOrig = u => cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_jpg`);
 window.addEventListener('hashchange', () => document.querySelectorAll('.xov').forEach(x => x.remove()));   // окно выгрузки не остаётся поверх другого экрана
 async function openExport(taskId) {
