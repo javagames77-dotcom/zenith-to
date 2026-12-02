@@ -255,7 +255,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm11';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm12';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -1030,10 +1030,17 @@ function core(s) {
   const w = words.map(lat).filter(x => x.length >= 3).sort((a, b) => b.length - a.length)[0] || '';
   return { w, ord };
 }
+// все слова названия улицы (через пробел, дефис, апостроф): «Григорія Квітки-Основ'яненка» → hrihoriia, kvitki, osnovianenka
+function stWords(s) {
+  s = String(s || '').replace(/,?\s*Харків\s*$/i, '');
+  return s.split(/[\s,.\-'’ʼ]+/).filter(w => w && !/^\d/.test(w) && !TYPES.test(w.toLowerCase().replace(/[^а-яіїєґa-z.]/g, '').replace(/\.$/, ''))).map(lat).filter(x => x.length >= 3);
+}
 function same(q, street) {   // защита: принимаем результат, только если найдена та же улица
   const a = core(q), b = core(street); if (!a.w || !b.w) return false;
-  const k = Math.min(5, a.w.length, b.w.length);
-  if (a.w.slice(0, k) !== b.w.slice(0, k)) return false;
+  const pre = (x, y) => { const k = Math.min(5, x.length, y.length); return x.slice(0, k) === y.slice(0, k); };
+  // главное слово запроса есть среди слов найденной улицы И главное слово улицы есть среди слов запроса
+  // (слова режем и по дефису/апострофу): «Квитки Основьяненко» ↔ «Квітки-Основ'яненка»; «Героїв Праці» ≠ «Героїв Сталінграда»
+  if (!pre(a.w, b.w) && !(stWords(street).some(w => pre(a.w, w)) && stWords(q).some(w => pre(w, b.w)))) return false;
   if (a.ord && b.ord && a.ord !== b.ord) return false;
   if (a.ord && !b.ord && /^\d/.test(street)) return false;
   return true;
