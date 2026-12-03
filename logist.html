@@ -102,6 +102,9 @@ tr.click:hover td { background: var(--chip); }
 .empty { text-align: center; padding: 40px 20px; color: var(--mu); }
 .loading { padding: 40px; text-align: center; color: var(--mu); }
 .err { background: var(--er-bg); color: var(--er); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.bm-box { border: 1px dashed var(--bd); border-radius: 12px; padding: 12px 14px; margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.bm-btn { cursor: grab; }
+.steps-ol { margin: 6px 0 10px; padding-left: 20px; } .steps-ol li { margin: 3px 0; }
 .note { background: var(--wa-bg); color: var(--wa); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
 
 
@@ -255,7 +258,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm12';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm13';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -1898,10 +1901,72 @@ function tSearch() {
 
 // ═══ Данные 1С (только администратор) ═════════════════════
 let syncBusy = false;
+// ── клиенты «из браузера»: закладка на странице выгрузки 1С отправляет данные в помощник ──
+// Ссылка 1С (с паролем) хранится только в этом браузере, на сервер и в код страницы не попадает.
+const C1_KEY = 'logist.c1url';
+let pushInfo = null, pushNewKey = '', pushEdit = false;
+function c1Url() { try { return localStorage.getItem(C1_KEY) || ''; } catch (_) { return ''; } }
+function bookmarklet(key) {
+  const L = (ru, ua) => JSON.stringify(T(ru, ua));
+  const code = `(async function(){try{var t=(document.querySelector('pre')||document.body).textContent.replace(/^\\uFEFF/,'');var d=JSON.parse(t),it=null;`
+    + `var f=function(o){if(it||!o)return;if(Array.isArray(o)){if(o.length&&o[0]&&o[0].client_ID!==undefined)it=o;else o.forEach(f)}else if(typeof o==='object'){if(Array.isArray(o.items))it=o.items;else Object.values(o).forEach(f)}};f(d);`
+    + `if(!it||!it.length){alert(${L('Помощник логиста: на этой странице нет клиентов. Откройте выгрузку 1С и нажмите закладку ещё раз.', 'Помічник логіста: на цій сторінці немає клієнтів. Відкрийте вивантаження 1С і натисніть закладку ще раз.')});return}`
+    + `document.title='…';var r=await fetch('${API_BASE}/logist/clients-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'${key}',items:it})});var j={};try{j=await r.json()}catch(e){}`
+    + `alert(j.success?${L('Помощник логиста: загружено ', 'Помічник логіста: завантажено ')}+j.total+${L(' клиентов, новых ', ' клієнтів, нових ')}+j.added+${L(', изменилось ', ', змінилося ')}+j.changed`
+    + `:${L('Помощник логиста: ошибка — ', 'Помічник логіста: помилка — ')}+(j.error||('HTTP '+r.status)))}`
+    + `catch(e){alert(${L('Помощник логиста: не удалось прочитать страницу — ', 'Помічник логіста: не вдалося прочитати сторінку — ')}+e.message)}})()`;
+  return 'javascript:' + encodeURIComponent(code);
+}
+function renderPush() {
+  const el = $('#d1-push'); if (!el) return;
+  const u = c1Url();
+  const hostOf = x => { try { return new URL(x).host; } catch (_) { return '?'; } };
+  el.innerHTML = `<div class="panel"><h2>${T('Загрузка из браузера — два нажатия', 'Завантаження з браузера — два натискання')}</h2>
+    <div class="sub">${T('Сервер помощника до 1С не достаёт (1С закрыта для зарубежных адресов), а ваш браузер — достаёт. Раз в день:', 'Сервер помічника до 1С не дістає (1С закрита для закордонних адрес), а ваш браузер — дістає. Раз на день:')}</div>
+    <ol class="steps-ol"><li>${T('Нажмите <b>«Открыть выгрузку 1С»</b> — в новой вкладке откроются клиенты (до минуты).', 'Натисніть <b>«Відкрити вивантаження 1С»</b> — у новій вкладці відкриються клієнти (до хвилини).')}</li>
+      <li>${T('На той вкладке нажмите закладку <b>«Отправить в помощник»</b>.', 'На тій вкладці натисніть закладку <b>«Надіслати в помічник»</b>.')}</li>
+      <li>${T('Появится сообщение «загружено … клиентов» — готово. Здесь в истории будет строка «из браузера».', 'З’явиться повідомлення «завантажено … клієнтів» — готово. Тут в історії буде рядок «з браузера».')}</li></ol>
+    <div class="bm-box"><b>${T('Ссылка на выгрузку 1С', 'Посилання на вивантаження 1С')}:</b>
+      ${u && !pushEdit ? `<span class="mono">${esc(hostOf(u))}/…GetListOfClients</span><span class="mu small">${T('хранится только на этом компьютере', 'зберігається лише на цьому комп’ютері')}</span><button class="btn sm" type="button" id="c1-edit">${T('Изменить', 'Змінити')}</button>`
+        : `<input class="in" id="c1-in" style="flex:1;min-width:260px" placeholder="http://…/GetListOfClients?UserName=…&Password=…&Limit=All&AddInfo=Y" value="${esc(u)}"><button class="btn pri sm" type="button" id="c1-save">${T('Сохранить', 'Зберегти')}</button>`}
+    </div>
+    <div class="bm-box">${pushNewKey
+      ? `<a class="btn pri bm-btn" id="bm-a" href="${bookmarklet(pushNewKey)}" title="${T('Перетащите на панель закладок', 'Перетягніть на панель закладок')}">${T('Отправить в помощник', 'Надіслати в помічник')}</a>
+         <span class="small">${T('<b>Перетащите эту кнопку на панель закладок</b> (показать панель: Ctrl+Shift+B, на Mac — Cmd+Shift+B). Не получается перетащить — нажмите «Скопировать», создайте любую закладку и вставьте скопированное в поле адреса закладки. Кнопка показывается один раз.', '<b>Перетягніть цю кнопку на панель закладок</b> (показати панель: Ctrl+Shift+B, на Mac — Cmd+Shift+B). Не виходить перетягнути — натисніть «Скопіювати», створіть будь-яку закладку і вставте скопійоване в поле адреси закладки. Кнопка показується один раз.')}</span>
+         <button class="btn sm" type="button" id="bm-copy">${T('Скопировать', 'Скопіювати')}</button>`
+      : pushInfo
+        ? `<span>${T('Закладка создана', 'Закладку створено')} ${fmtDT(pushInfo.created_at)} · ${T('последний раз', 'востаннє')}: ${pushInfo.last_used_at ? fmtDT(pushInfo.last_used_at) : T('ещё не использовалась', 'ще не використовувалась')}</span>
+           <button class="btn sm" type="button" id="bm-new">${T('Создать заново', 'Створити заново')}</button><button class="btn sm" type="button" id="bm-off">${T('Отключить', 'Вимкнути')}</button>`
+        : `<span>${T('Закладки ещё нет.', 'Закладки ще немає.')}</span><button class="btn pri sm" type="button" id="bm-new">${T('Создать закладку', 'Створити закладку')}</button>`}
+    </div></div>`;
+  const save = $('#c1-save');
+  if (save) save.onclick = () => {
+    const v = ($('#c1-in').value || '').trim();
+    if (!/^https?:\/\/.+GetListOfClients/i.test(v)) return toast(T('Нужна ссылка на метод GetListOfClients', 'Потрібне посилання на метод GetListOfClients'));
+    try { localStorage.setItem(C1_KEY, v); } catch (_) {}
+    pushEdit = false; renderPush(); toast(T('Ссылка сохранена на этом компьютере', 'Посилання збережено на цьому комп’ютері'));
+  };
+  const ed = $('#c1-edit'); if (ed) ed.onclick = () => { pushEdit = true; renderPush(); };
+  const a = $('#bm-a'); if (a) a.onclick = e => { e.preventDefault(); toast(T('Перетащите кнопку на панель закладок, а нажимайте её на вкладке с выгрузкой 1С', 'Перетягніть кнопку на панель закладок, а натискайте її на вкладці з вивантаженням 1С')); };
+  const cp = $('#bm-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(a.getAttribute('href')); toast(T('Скопировано', 'Скопійовано')); } catch (_) { toast(T('Не удалось скопировать', 'Не вдалося скопіювати')); } };
+  const nw = $('#bm-new'); if (nw) nw.onclick = async () => {
+    if (pushInfo && !await ask({ title: T('Создать закладку заново?', 'Створити закладку заново?'), ok: T('Создать', 'Створити'),
+      text: T('Старая закладка перестанет работать — её нужно будет удалить из браузера.', 'Стара закладка перестане працювати — її треба буде видалити з браузера.') })) return;
+    try { const r = await api('/logist/admin/push-key', { method: 'POST', body: { action: 'issue' } }); pushNewKey = r.key; pushInfo = { created_at: new Date().toISOString() }; renderPush(); }
+    catch (e) { toast(e.message); }
+  };
+  const off = $('#bm-off'); if (off) off.onclick = async () => {
+    if (!await ask({ title: T('Отключить закладку?', 'Вимкнути закладку?'), ok: T('Отключить', 'Вимкнути'), danger: true })) return;
+    try { await api('/logist/admin/push-key', { method: 'POST', body: { action: 'revoke' } }); pushInfo = null; pushNewKey = ''; renderPush(); toast(T('Закладка отключена', 'Закладку вимкнено')); }
+    catch (e) { toast(e.message); }
+  };
+}
 async function viewData1c() {
-  $('#view').innerHTML = `<div class="hd"><div><h1>${T('Данные 1С', 'Дані 1С')}</h1><div class="sub">${T('Клиенты из 1С (метод GetListOfClients). Загружаются сами каждую ночь в 03:15; при необходимости — кнопкой или файлом (ответ метода, сохранённый из браузера). Лимит 1С: не чаще раза в минуту, 3 раза в час, 20 в сутки.', 'Клієнти з 1С (метод GetListOfClients). Завантажуються самі щоночі о 03:15; за потреби — кнопкою або файлом (відповідь методу, збережена з браузера). Ліміт 1С: не частіше разу на хвилину, 3 рази на годину, 20 на добу.')}</div></div>
-    <div class="bar"><label class="btn" id="up1c-l"><input type="file" id="up1c" accept=".json,.txt" hidden>${T('Загрузить файл', 'Завантажити файл')}</label><button class="btn pri" type="button" id="sync-go" ${syncBusy ? 'disabled' : ''}>${syncBusy ? T('Загружаю из 1С…', 'Завантажую з 1С…') : T('Загрузить сейчас', 'Завантажити зараз')}</button></div></div>
+  $('#view').innerHTML = `<div class="hd"><div><h1>${T('Данные 1С', 'Дані 1С')}</h1><div class="sub">${T('Клиенты из 1С (метод GetListOfClients). Основной способ — из браузера закладкой (см. ниже): сервер помощника до 1С не достаёт. Ночная загрузка в 03:15 и кнопка «Загрузить сейчас» заработают, когда админ откроет доступ к 1С. Лимит 1С: не чаще раза в минуту, 3 раза в час, 20 в сутки.', 'Клієнти з 1С (метод GetListOfClients). Основний спосіб — з браузера закладкою (див. нижче): сервер помічника до 1С не дістає. Нічне завантаження о 03:15 і кнопка «Завантажити зараз» запрацюють, коли адмін відкриє доступ до 1С. Ліміт 1С: не частіше разу на хвилину, 3 рази на годину, 20 на добу.')}</div></div>
+    <div class="bar"><button class="btn pri" type="button" id="c1-open">${T('Открыть выгрузку 1С', 'Відкрити вивантаження 1С')}</button><label class="btn" id="up1c-l"><input type="file" id="up1c" accept=".json,.txt" hidden>${T('Загрузить файл', 'Завантажити файл')}</label><button class="btn" type="button" id="sync-go" ${syncBusy ? 'disabled' : ''}>${syncBusy ? T('Загружаю из 1С…', 'Завантажую з 1С…') : T('Загрузить сейчас', 'Завантажити зараз')}</button></div></div>
+    <div id="d1-push"></div>
     <div id="d1-res"><div class="loading">${T('Загружаю…', 'Завантажую…')}</div></div>`;
+  $('#c1-open').onclick = () => { const u = c1Url(); if (!u) { pushEdit = true; renderPush(); toast(T('Сначала вставьте ссылку на выгрузку 1С', 'Спочатку вставте посилання на вивантаження 1С')); return; } window.open(u, '_blank', 'noopener'); };
   $('#up1c').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; e.target.value = '';
     let items = null;
@@ -1930,7 +1995,8 @@ async function viewData1c() {
   try {
     const d = await api('/logist/admin/clients');
     const lo = d.last_ok, dur = x => x.finished_at ? Math.max(1, Math.round((new Date(x.finished_at) - new Date(x.started_at)) / 1000)) + T(' с', ' с') : '—';
-    const SRC = { schedule: T('ночью', 'вночі'), manual: T('кнопкой', 'кнопкою'), file: T('файлом', 'файлом') };
+    const SRC = { schedule: T('ночью', 'вночі'), manual: T('кнопкой', 'кнопкою'), file: T('файлом', 'файлом'), browser: T('из браузера', 'з браузера') };
+    pushInfo = d.push_key || null; renderPush();
     const ST = { ok: `<span class="pill ok">${T('успешно', 'успішно')}</span>`, error: `<span class="pill er">${T('ошибка', 'помилка')}</span>`, running: `<span class="pill">${T('идёт', 'триває')}</span>` };
     const fields = lo && lo.fields ? Object.entries(lo.fields).sort((a, b) => b[1].filled - a[1].filled) : [];
     const pct = n => d.clients ? Math.round(n / (lo.total || d.clients) * 100) : 0;
