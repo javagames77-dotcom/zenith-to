@@ -258,7 +258,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm13';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm14';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -704,6 +704,11 @@ function zoneStatus(s, r) {
     if (!g2.nf) { const z = zoneStatus(s, { q: r.q2, n: r.n });
       return { cls: 'fb', text: T('Адрес из примечания не найден на карте — зона по основному адресу: ', 'Адресу з примітки не знайдено на карті — зону за основною адресою: ') + (z.text || '') }; }
   }
+  // в примечании адрес, но без номера дома — искали по основному адресу: зону показываем, ошибку не ставим
+  if (!g.nf && r.eff === 'note' && r.qsrc === 'main') {
+    const z = zoneStatus(s, { q: r.q, n: r.n });
+    return { cls: 'fb', text: T('В примечании адрес без номера дома — зона по основному адресу: ', 'У примітці адреса без номера будинку — зона за основною адресою: ') + (z.text || '') };
+  }
   if (g.nf) return { cls: 'nf', text: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), issue: { key: key + 'addr_nf', kind: 'addr_nf', sev: 'info', title: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), text: `«${r.q}» — ` + T('зона не проверена. Можно поставить точку вручную', 'зону не перевірено. Можна поставити точку вручну') } };
   const zz = zsetOf(s);
   if (!zz) return { cls: 'nz', text: T('Найден на карте · карты зон филиала нет — зону не проверяем', 'Знайдено на карті · карти зон філії немає — зону не перевіряємо') };
@@ -1119,6 +1124,19 @@ function prepPlaces() {
     if (g && g.src !== PLACE_SRC) delete R.geo[r.q];
   }
 }
+// русское написание улицы → украинское, как на карте: «Измайловская» → «Ізмайлівська», «Биологическая» → «Біологічна»
+function uaVariant(q) {
+  const parts = String(q).split(','), city = parts.length > 1 ? ',' + parts.slice(1).join(',') : '';
+  const st = parts[0].split(/\s+/).map(w => {
+    if (!/[а-яё]/i.test(w) || /^(вулиця|провулок|проспект|площа|бульвар|узвіз|шосе|набережна|в['’ʼ]?їзд|проїзд)$/i.test(w)) return w;
+    let x = w.replace(/^И/, 'І').replace(/^и/, 'і').replace(/ё/g, 'е').replace(/ы/g, 'и').replace(/э/g, 'е').replace(/ъ/g, '’');
+    x = x.replace(/ическая$/i, 'ічна').replace(/[ое]вская$/i, 'івська').replace(/цкая$/i, 'цька').replace(/ская$/i, 'ська')
+         .replace(/ический$/i, 'ічний').replace(/[ое]вский$/i, 'івський').replace(/ский$/i, 'ський');
+    if (x !== w) x = x.replace(/(?<=\p{L})и(?=\p{L})/gu, 'і');   // явно русское прилагательное: и → і (Пушкинская → Пушкінська)
+    return x;
+  }).join(' ');
+  return st + city;
+}
 async function geocode(q) {
   if (q.startsWith('нп:')) return geocodePlace(q);
   let cand = [];
@@ -1129,7 +1147,18 @@ async function geocode(q) {
     try { cand = cand.concat(await nominatim(q)); } catch (_) {}
     best = cand.find(c => c.house && same(q, c.street)) || cand.find(c => same(q, c.street));
   }
-  return best ? { lat: best.lat, lng: best.lng, house: best.house, label: best.label, src: best.src, nf: false } : { nf: true, label: cand[0] ? T('сервис предложил: ', 'сервіс запропонував: ') + cand[0].label : '' };
+  if (!best || !best.house) {          // не нашли до дома — пробуем то же по-украински
+    const qv = uaVariant(q);
+    if (qv !== q) {
+      let c2 = [];
+      await sleep(1100);
+      try { c2 = c2.concat(await photon(qv)); } catch (_) {}
+      const b2 = c2.find(c => c.house && same(qv, c.street));
+      if (b2) best = b2; else if (!best) best = c2.find(c => same(qv, c.street));
+      if (!cand.length) cand = c2;
+    }
+  }
+  return best ? { lat: best.lat, lng: best.lng, house: best.house, label: best.label, src: best.src, nf: false } : { nf: true, src: 'g14', label: cand[0] ? T('сервис предложил: ', 'сервіс запропонував: ') + cand[0].label : '' };   // g14: искали уже с украинским вариантом
 }
 // ── маршруты на карте: примерный объезд от склада и обратно (публичный сервис OSRM, без него — по прямой) ──
 const RPAL = ['#2563eb', '#db2777', '#0d9488', '#ea580c', '#7c3aed', '#65a30d', '#0284c7', '#ca8a04', '#c026d3', '#059669', '#dc2626', '#4f46e5', '#0891b2', '#9333ea'];
@@ -1232,7 +1261,7 @@ const Geo = {
     await this.send(null);
     await findWarehouses();
     if (my !== this.run) return;
-    const qs = [...new Set(R.report.sheets.flatMap(s => s.rows.map(r => r.q)).filter(q => q && !R.geo[q]))];
+    const qs = [...new Set(R.report.sheets.flatMap(s => s.rows.map(r => r.q)).filter(q => q && (!R.geo[q] || (R.geo[q].nf && !R.geo[q].manual && R.geo[q].src !== 'g14'))))];   // старые «не найдено» ищем ещё раз — уже с украинским вариантом
     // запасные основные адреса — для строк, где адрес из примечания не найден (добавляются по ходу)
     const more = () => R.report.sheets.flatMap(s => s.rows).filter(r => r.q2 && R.geo[r.q] && R.geo[r.q].nf && !R.geo[r.q2] && !qs.includes(r.q2)).map(r => r.q2);
     qs.push(...more());
