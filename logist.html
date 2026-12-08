@@ -2003,19 +2003,16 @@ const money2 = v => num(v).toLocaleString('ru-RU', { minimumFractionDigits: 2, m
 const minsAgo = (at, now) => at ? Math.max(0, Math.round((new Date(now) - new Date(at)) / 60000)) : null;
 function lvAlerts(t, now, isToday) {
   const a = [];
-  for (const p of t.points) if (p.far !== null && p.far !== undefined && p.far > 300)
-    a.push(T(`Точку «${dvName(p.client)}» закрыли в ${p.far} м от адреса`, `Точку «${dvName(p.client)}» закрили за ${p.far} м від адреси`));
   if (t.status === 'open') {
     const m = minsAgo(t.last_at || t.opened_at, now);
     if (isToday && m !== null && m >= 25) a.push(T(`Нет отметок ${m} мин`, `Немає відміток ${m} хв`));
     if (isToday && new Date(now).getHours() >= 19) a.push(T('Рейс не закрыт вечером', 'Рейс не закрито ввечері'));
-    if (!t.gps) a.push(T('Нет GPS с телефона', 'Немає GPS з телефона'));
   }
   return a;
 }
 async function viewLive() {
   $('#view').innerHTML = `<div class="hd"><div><h1>${T('Рейсы сегодня', 'Рейси сьогодні')}</h1>
-      <div class="sub">${T('Рейсы водителей из PWA: где машина, что отдано, сколько денег. Обновляется раз в минуту.', 'Рейси водіїв з PWA: де машина, що віддано, скільки грошей. Оновлюється щохвилини.')}</div></div>
+      <div class="sub">${T('Рейсы водителей из PWA: что отдано, сколько денег, последняя точка. Обновляется раз в минуту. Положение машины по GPS — только ориентир (РЭБ).', 'Рейси водіїв з PWA: що віддано, скільки грошей, остання точка. Оновлюється щохвилини. Положення машини за GPS — лише орієнтир (РЕБ).')}</div></div>
       <div class="bar"><select class="in" id="lv-d" style="width:auto"></select><button class="btn" type="button" id="lv-r">${T('Обновить', 'Оновити')}</button></div></div>
     <div id="lv-body"><div class="loading">${T('Загружаю…', 'Завантажую…')}</div></div>`;
   LV.fitted = false; if (LV.map) { LV.map.remove(); LV.map = null; }
@@ -2065,7 +2062,9 @@ function lvDraw() {
         ${t.status === 'closed' ? `<span class="pill ok">${T('закрыт', 'закрито')}</span>` : ''}${t.mode === 'test' ? ' <span class="pill">тест</span>' : ''}</b>
       <span>${esc(t.driver || '—')}</span>
       <span>${T('нал.', 'гот.')} ${money(t.sum.cash)} · ${T('возвр.', 'повер.')} ${money(t.sum.returns)} · ${T('долг', 'борг')} ${money(t.sum.debt)}</span>
-      <span>${m === null ? T('отметок ещё нет', 'відміток ще немає') : T('последняя отметка ', 'остання відмітка ') + (m < 1 ? T('только что', 'щойно') : m + T(' мин назад', ' хв тому'))}</span>
+      <span>${t.last_point ? T('последняя точка: ', 'остання точка: ') + t.last_point.ord + '. ' + esc(dvName(t.last_point.client)) + ' · ' + new Date(t.last_point.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        : m === null ? T('отметок ещё нет', 'відміток ще немає') : T('последняя отметка ', 'остання відмітка ') + (m < 1 ? T('только что', 'щойно') : m + T(' мин назад', ' хв тому'))}</span>
+      ${t.status === 'open' && (!t.gps_last || !t.gps_last.ok) ? `<span style="font-size:11px">${t.gps_last ? T('GPS недостоверный', 'GPS недостовірний') : T('GPS нет', 'GPS немає')}</span>` : ''}
       ${t._al.map(x => `<span style="color:var(--er);white-space:normal">${esc(x)}</span>`).join('')}</span></button>`; }).join('');
   if (!LV.map) {
     LV.map = L.map('lvmap').setView([49.99, 36.23], 11);
@@ -2080,7 +2079,7 @@ function lvDraw() {
     for (const p of t.points) {
       if (p.lat === null || p.lat === undefined) continue;
       L.circleMarker([p.lat, p.lng], { radius: on ? 7 : 5, color: '#fff', weight: 1.5, fillColor: LV_COL[p.state] || '#9ca3af', fillOpacity: op, opacity: op })
-        .bindTooltip(`${esc(t.code)} · ${p.ord}. ${esc(dvName(p.client))}${p.done_at ? ' · ' + new Date(p.done_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${p.far > 300 ? ' · ' + T('закрыта в ', 'закрито за ') + p.far + ' м' : ''}`)
+        .bindTooltip(`${esc(t.code)} · ${p.ord}. ${esc(dvName(p.client))}${p.done_at ? ' · ' + new Date(p.done_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}`)
         .addTo(LV.layer);
       if (on) fit.push([p.lat, p.lng]);
     }
@@ -2088,9 +2087,9 @@ function lvDraw() {
       const al = t._al.length > 0;
       L.marker([t.gps.lat, t.gps.lng], { zIndexOffset: 1000, opacity: op, icon: L.divIcon({ className: '', iconAnchor: [12, 12],
         html: `<div style="display:inline-flex;align-items:center;gap:5px;background:${al ? 'var(--er)' : '#111318'};color:#fff;font:600 12px Golos Text,sans-serif;padding:3px 9px 3px 3px;border-radius:20px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)"><span style="width:18px;height:18px;border-radius:50%;background:${al ? '#fff' : 'var(--or)'};display:inline-block"></span>${esc(t.code || t.no)} · ${t.sum.done}/${t.sum.points}</div>` }) })
-        .bindTooltip(`${esc(t.driver || '')} · GPS ${new Date(t.gps.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`).addTo(LV.layer)
+        .bindTooltip(`${esc(t.driver || '')} · GPS ${new Date(t.gps.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} · ${T('ориентир, может быть неточным', 'орієнтир, може бути неточним')}`).addTo(LV.layer)
         .on('click', () => { LV.sel = t.id; LV.fitted = false; lvDraw(); });
-      if (on) fit.push([t.gps.lat, t.gps.lng]);
+      if (LV.sel === t.id) fit.push([t.gps.lat, t.gps.lng]);
     }
   }
   if (!LV.fitted && fit.length) { LV.map.fitBounds(fit, { padding: [30, 30], maxZoom: 15 }); LV.fitted = true; }
@@ -2124,7 +2123,7 @@ function clState(t) {
   return ['er', bad.key === 'cash' ? T('касса', 'каса') : bad.key === 'ret' ? T('возврат', 'повернення') : bad.key === 'sum' ? T('сумма', 'сума') : T('проверка', 'перевірка')];
 }
 const CHK_UK = { 'Рейс закрыт водителем': 'Рейс закрито водієм', 'Рейс ещё не закрыт водителем': 'Рейс ще не закрито водієм', 'У каждой точки есть результат оплаты': 'У кожної точки є результат оплати',
-  'Сумма сходится': 'Сума сходиться', 'Касса не сверена': 'Касу не звірено', 'Касса сверена': 'Касу звірено', 'Возврата нет': 'Повернення немає',
+  'Сумма сходится': 'Сума сходиться', 'Сумма проверится, когда у всех точек будет оплата': 'Сума перевіриться, коли в усіх точок буде оплата', 'Касса не сверена': 'Касу не звірено', 'Касса сверена': 'Касу звірено', 'Возврата нет': 'Повернення немає',
   'Возврат принят складом': 'Повернення прийнято складом', 'Возврат не совпал с PWA': 'Повернення не збіглося з PWA', 'Возврат не подтверждён складом': 'Повернення не підтверджено складом' };
 const chkT = s => lang !== 'uk' ? s : (CHK_UK[s] || String(s).replace(/^Сумма не сходится: наличных больше, чем к оплате, на /, 'Сума не сходиться: готівки більше, ніж до сплати, на ')
   .replace(/^Касса сверена с расхождением /, 'Касу звірено з розбіжністю '));
@@ -2137,6 +2136,8 @@ function clDraw() {
       <button type="button" class="sh ${x.id === CL.sel ? 'on' : ''}" data-cl="${x.id}"><span class="t"><b>${esc(x.code || x.no)} <span class="pill ${k}">${v}</span>${x.mode === 'test' ? ' <span class="pill">тест</span>' : ''}</b>
         <span>${esc(x.driver || '—')}</span><span>${T('нал.', 'гот.')} ${money2(x.sum.cash)} · ${x.sum.done}/${x.sum.points}</span></span></button>`; }).join('')}</div>
     <div>
+      <div class="note" style="background:var(--chip);color:var(--tx)"><b>${T('Порядок', 'Порядок')}:</b> 1) ${T('водитель нажимает «Закрити рейс» в PWA', 'водій натискає «Закрити рейс» у PWA')} → 2) ${T('сверьте кассу', 'звірте касу')} → 3) ${T('склад принимает возврат', 'склад приймає повернення')} → 4) ${T('«Сформировать файл для 1С»', '«Сформувати файл для 1С»')}.</div>
+      ${t.status !== 'closed' ? `<div class="err">${T(`Водитель ещё не закрыл рейс (${s.done} из ${s.points} точек). Сверка кассы и возврата откроется после «Закрити рейс» в PWA.`, `Водій ще не закрив рейс (${s.done} з ${s.points} точок). Звірка каси й повернення відкриється після «Закрити рейс» у PWA.`)}</div>` : ''}
       <div class="card"><div class="row" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${esc(t.code || '')} · ${T('МЛ', 'МЛ')} ${esc(t.no)}</b>
         <span class="mu">${esc(t.driver || '')}${t.closed_at ? ' · ' + T('закрыт ', 'закрито ') + fmtDT(t.closed_at) : ''}</span></div>
         <div style="margin-top:8px">${t.chk.checks.map(k => `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--bd)">
@@ -2167,7 +2168,8 @@ function clDraw() {
         ${s.qr ? `<div class="small mu" style="margin-top:4px">${T('QR оплаты сохранено', 'QR оплати збережено')}: ${s.qr}</div>` : ''}
       </div>
       <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span>${T('К файлу готово', 'До файлу готово')}: <b>${ready.length} ${T('из', 'з')} ${d.trips.length}</b>${ready.length < d.trips.length ? ` · <span class="mu">${T('не попадут', 'не потраплять')}: ${d.trips.filter(x => !x.chk.ready && !x.chk.exported).map(x => esc(x.code || x.no)).join(', ') || '—'}</span>` : ''}</span>
+        <span>${T('К файлу готово', 'До файлу готово')}: <b>${ready.length} ${T('из', 'з')} ${d.trips.length}</b>
+          ${d.trips.filter(x => !x.chk.ready && !x.chk.exported).map(x => `<div class="small mu">${esc(x.code || x.no)} — ${x.status !== 'closed' ? T('водитель не закрыл рейс', 'водій не закрив рейс') : esc(chkT((x.chk.checks.find(k => !k.ok) || {}).text || ''))}</div>`).join('')}</span>
         <button class="btn pri" type="button" id="cl-exp" style="margin-left:auto" ${ready.length ? '' : 'disabled'}>${T('Сформировать файл для 1С', 'Сформувати файл для 1С')}</button>
       </div>
       ${d.exports.length ? `<div class="small mu" style="margin-top:8px">${T('Файлы этого дня', 'Файли цього дня')}: ${d.exports.map(e => `<a href="#close" data-exp="${e.id}">${esc(e.file)}</a> (${e.trips} ${T('рейс.', 'рейс.')}, ${fmtDT(e.at)}, ${esc(e.who || '')})`).join(' · ')}</div>` : ''}
