@@ -165,6 +165,7 @@ label.lb { display: block; color: var(--mu); font-size: 13px; margin: 12px 2px 5
 // Рейс з маршрутного листа помічника логіста. Склад накладних — ЗАГЛУШКА (артикули «ЗГ-…»).
 // Події (скани, кількість, оплати, QR, GPS) пишуться в чергу на телефоні й досилаються на сервер.
 const API_BASE = (() => { try { return new URLSearchParams(location.search).get('api') || 'https://primary-production-4b93e.up.railway.app/webhook'; } catch (_) { return 'https://primary-production-4b93e.up.railway.app/webhook'; } })();
+const DRIVER_VERSION = 'm16';                 // піднімати при кожній викладці
 const AUTH_KEY = 'zm_token', USER_KEY = 'zm_user', DV_KEY = 'zm_dv';
 
 // ─── утиліти ──────────────────────────────────────────────
@@ -482,7 +483,7 @@ function viewLogin() {
     <label class="lb">Логін</label><input class="fld" id="l-u" autocomplete="username" autocapitalize="none">
     <label class="lb">Пароль</label><input class="fld" id="l-p" type="password" autocomplete="current-password">
     <div class="mu sm" style="margin:10px 2px">Той самий логін, що в помічнику логіста.</div>
-    <button class="btn p" id="l-go">Увійти</button><div id="l-er" class="alert" hidden style="margin-top:10px"></div></div>${installCard()}`;
+    <button class="btn p" id="l-go">Увійти</button><div id="l-er" class="alert" hidden style="margin-top:10px"></div></div>${installCard()}${verLine()}`;
   bindInstall();
   const go_ = async () => {
     const er = $('#l-er'); er.hidden = true;
@@ -494,6 +495,7 @@ function viewLogin() {
   $('#l-go').onclick = go_; $('#l-p').onkeydown = e => { if (e.key === 'Enter') go_(); };
 }
 
+const verLine = () => `<div class="mu xs" style="text-align:center;margin:18px 0 4px">версія ${DRIVER_VERSION}</div>`;
 function viewStub() {
   const n = { code: 'Мій код', tasks: 'Завдання', marks: 'Відмітки' }[D.view] || '';
   $('#view').innerHTML = `<div class="empty"><b>${n}</b><br>Розділ PWA облік. У тестовій програмі водія тут нічого немає.</div>`;
@@ -517,7 +519,7 @@ async function viewPick() {
        <div class="sm" style="margin-top:3px">${esc(s.driver || 'водій не вказаний')}</div>
        <div class="mu sm">МЛ ${esc(s.no)} · ${s.points} точ. · ${s.rows} накл. · ${money(s.total)} грн${s.has_places ? '' : ' · місць нема в листі'}</div>
        ${cur && cur.no === s.no && cur.date === d.date ? '<div class="tag or" style="margin-top:6px">зараз відкрито тут</div>' : ''}
-     </button>`).join('')}`;
+     </button>`).join('')}${verLine()}`;
   bindInstall();
   $$('[data-d]').forEach(b => b.onclick = () => { D.pick = { date: b.dataset.d }; persist(); viewPick(); });
   $$('[data-no]').forEach(b => b.onclick = () => { D.pick = { date: d.date }; openTrip(d.date, b.dataset.no); });
@@ -555,7 +557,7 @@ function viewTrip() {
          <div class="ad">${(p.invoices || []).length} накл. · ${(p.places || []).length} місць</div></span>
        <span class="rt"><span>${money(due(p))}</span>${pointStatus(p, next && p.pid === next.pid)}</span>
      </button>`).join('')}
-    <button class="btn s" id="tr-sum" style="margin-top:6px">${ic('i-file')}Підсумок рейсу</button>`;
+    <button class="btn s" id="tr-sum" style="margin-top:6px">${ic('i-file')}Підсумок рейсу</button>${verLine()}`;
   $('#foot').innerHTML = tabs();
   $('#tr-map').onclick = () => { D.mapOn = !D.mapOn; persist(); render(); };
   $('#tr-sum').onclick = () => go('sum');
