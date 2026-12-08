@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Зеніт-Авто.облік — Водій</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root {
+  --bg: #f7f7f8; --sf: #ffffff; --chip: #f1f2f4; --bd: #e7e7ea; --tx: #111318; --mu: #6b7280;
+  --or: #F38435; --or-d: #c95f12; --or-soft: #fff1e6;
+  --ok: #15803d; --ok-bg: #e8f6ee; --er: #b42318; --er-bg: #fdecec; --wa: #9a4208; --wa-bg: #fff4e0;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.4 "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.mono { font-family: "PT Mono", ui-monospace, monospace; }
+.mu { color: var(--mu); }
+.sm { font-size: 13px; }
+.xs { font-size: 12px; }
+b, .b { font-weight: 600; }
+.app { max-width: 560px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* шапка */
+.top { position: sticky; top: 0; z-index: 30; background: var(--sf); border-bottom: 1px solid var(--bd); padding: 8px 14px calc(8px); padding-top: max(8px, env(safe-area-inset-top)); }
+.top .r1 { display: flex; align-items: center; gap: 9px; min-height: 36px; }
+.top .logo svg { height: 26px; width: auto; display: block; }
+.top .ttl { font-weight: 700; font-size: 16.5px; line-height: 1.15; }
+.top .sub { color: var(--mu); font-size: 12.5px; line-height: 1.25; }
+.top .back { border: 0; background: var(--chip); border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; flex: none; }
+.top .net { margin-left: auto; font-size: 12px; color: var(--mu); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.top .net i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.top .net.off i { background: var(--er); }
+.top .net.wait i { background: var(--or); }
+.test { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 6px 8px 6px 10px; background: var(--or-soft); border-radius: 10px; font-size: 12.5px; color: var(--wa); }
+.test b { color: var(--tx); }
+.test button { margin-left: auto; border: 1px solid #f3c6a2; background: var(--sf); border-radius: 8px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; color: var(--wa); white-space: nowrap; }
+
+main { flex: 1; padding: 12px 12px 110px; }
+.card { background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bar { height: 6px; background: #ebebee; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.bar i { display: block; height: 100%; background: var(--or); border-radius: 4px; }
+.bar.ok i { background: var(--ok); }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--mu); white-space: nowrap; }
+.tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.er { background: var(--er-bg); color: var(--er); }
+.tag.wa { background: var(--wa-bg); color: var(--wa); } .tag.or { background: var(--or-soft); color: var(--or-d); }
+.h2 { font-weight: 700; font-size: 15px; margin: 16px 2px 8px; display: flex; align-items: center; justify-content: space-between; }
+
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 0; border-radius: 12px; padding: 13px 14px; font-weight: 600; font-size: 15.5px; background: var(--chip); }
+.btn.p { background: var(--or); color: #111318; }
+.btn.s { background: var(--sf); border: 1px solid var(--bd); }
+.btn.d { background: var(--sf); border: 1px solid #f2c4bf; color: var(--er); }
+.btn:disabled { opacity: .45; }
+.btn svg, .ic { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chipbtn { border: 1px solid var(--bd); background: var(--sf); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 5px; align-items: center; }
+.chipbtn.on { background: var(--or-soft); border-color: #f3c6a2; color: var(--wa); }
+.chipbtn .ic { width: 16px; height: 16px; }
+
+/* точки */
+.pt { display: flex; gap: 10px; align-items: flex-start; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; width: 100%; text-align: left; }
+.pt .no { width: 26px; height: 26px; border-radius: 50%; background: var(--chip); font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.pt.done .no { background: var(--ok-bg); color: var(--ok); }
+.pt.next { border: 2px solid var(--or); padding: 10px 11px; }
+.pt.next .no { background: var(--or); color: #111318; }
+.pt .nm { font-weight: 600; line-height: 1.25; }
+.pt .ad { color: var(--mu); font-size: 13px; line-height: 1.3; margin-top: 2px; }
+.pt .rt { margin-left: auto; text-align: right; white-space: nowrap; font-size: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#map { height: 280px; border-radius: 14px; border: 1px solid var(--bd); margin-bottom: 10px; z-index: 1; }
+.mk { background: var(--or); color: #111318; border: 2px solid #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.mk.done { background: var(--ok); color: #fff; }
+
+/* место и товар */
+.place { background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; margin-bottom: 8px; overflow: hidden; }
+.place.on { border-color: #9fd6b4; }
+.place.ret { border-color: #f0c98d; }
+.place .ph { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #fafafb; border-bottom: 1px solid var(--bd); font-size: 13px; }
+.place.off .ln { opacity: .55; }
+.ln { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px dashed var(--bd); }
+.ln:last-child { border-bottom: 0; }
+.ln .nm { flex: 1; min-width: 0; line-height: 1.25; }
+.stp { display: inline-flex; align-items: center; border: 1px solid var(--bd); border-radius: 10px; overflow: hidden; flex: none; }
+.stp button { border: 0; background: var(--chip); width: 40px; height: 38px; font-size: 20px; font-weight: 600; }
+.stp span { min-width: 38px; text-align: center; font-weight: 700; font-size: 16px; }
+.alert { display: flex; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--er-bg); color: var(--er); margin-bottom: 10px; font-size: 14px; line-height: 1.3; }
+.note { padding: 9px 12px; border-radius: 12px; background: var(--wa-bg); color: var(--wa); font-size: 13px; margin-bottom: 10px; }
+.kv { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--bd); }
+.kv:last-child { border-bottom: 0; }
+.big { font-size: 20px; font-weight: 700; }
+.seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+.seg button { border: 1px solid var(--bd); background: var(--sf); border-radius: 12px; padding: 14px 6px; font-weight: 600; }
+.seg button.on { border: 2px solid var(--or); background: var(--or-soft); color: var(--wa); padding: 13px 5px; }
+.inp { width: 100%; border: 1.5px solid var(--bd); border-radius: 12px; padding: 12px 14px; background: var(--sf); font-size: 22px; font-weight: 700; }
+.inp:focus, textarea:focus, .fld:focus { outline: none; border-color: var(--or); }
+.fld { width: 100%; border: 1px solid var(--bd); border-radius: 12px; padding: 11px 12px; background: var(--sf); font-size: 15px; }
+textarea.fld { min-height: 64px; resize: vertical; }
+label.lb { display: block; color: var(--mu); font-size: 13px; margin: 12px 2px 5px; }
+
+/* низ */
+.foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; }
+.foot .in { max-width: 560px; margin: 0 auto; }
+.act { background: var(--sf); border-top: 1px solid var(--bd); padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+.act .sum { white-space: nowrap; line-height: 1.15; }
+.act .btn { flex: 1; }
+.tabs { display: flex; background: var(--sf); border-top: 1px solid var(--bd); padding: 6px 4px max(8px, env(safe-area-inset-bottom)); }
+.tabs button { flex: 1; border: 0; background: none; font-size: 11.5px; color: var(--mu); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 0; }
+.tabs button .ic { width: 22px; height: 22px; }
+.tabs button.on { color: var(--or-d); font-weight: 600; }
+
+/* сканер, диалоги, подсказки */
+.ov { position: fixed; inset: 0; z-index: 100; background: rgba(17,19,24,.55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--sf); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; }
+.sheet h3 { margin: 2px 0 10px; font-size: 17px; }
+#reader { width: 100%; min-height: 240px; background: #111; border-radius: 12px; overflow: hidden; }
+#reader video { border-radius: 12px; }
+.scanres { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 600; }
+.scanres.ok { background: var(--ok-bg); color: var(--ok); } .scanres.er { background: var(--er-bg); color: var(--er); } .scanres.in { background: var(--chip); color: var(--mu); font-weight: 500; }
+.toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 200; background: #111318; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; max-width: 92vw; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+.toast.er { background: var(--er); }
+.empty { text-align: center; color: var(--mu); padding: 40px 16px; }
+.sheetcard { display: block; width: 100%; text-align: left; }
+.dates { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+.qr { font-size: 12px; word-break: break-all; background: var(--chip); border-radius: 8px; padding: 6px 8px; margin-top: 6px; }
+.login { max-width: 380px; margin: 40px auto; }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="logo" viewBox="0 0 384 462"><g transform="translate(0,473) scale(0.1,-0.1)"><path fill="#000000" d="M1415 3698 c-3 -29 -15 -116 -26 -192 -11 -76 -18 -141 -15 -143 2 -2 33 4 69 13 l66 16 -17 26 c-27 42 -23 136 9 194 l27 46 -27 24 c-14 13 -38 34 -52 46 l-27 24 -7 -54z"></path><path fill="#000000" d="M1174 3567 c-82 -85 -168 -178 -192 -209 l-42 -55 35 -72 36 -72 38 33 c21 18 67 50 102 70 35 20 80 46 100 58 l37 22 21 167 c12 91 24 176 27 189 2 12 0 22 -5 22 -5 0 -76 -69 -157 -153z"></path><path fill="#000000" d="M858 3082 c31 -42 49 -56 54 -40 3 7 -13 26 -35 41 l-39 29 20 -30z"></path><path fill="#000000" d="M727 3023 c-70 -101 -141 -215 -205 -332 l-52 -94 112 7 c62 4 115 9 119 12 14 8 76 130 94 184 10 30 32 85 50 121 l32 66 -45 54 c-24 30 -45 55 -47 57 -2 2 -27 -32 -58 -75z"></path><path fill="#000000" d="M565 2521 l-30 -6 47 -27 c37 -20 54 -25 75 -19 21 6 37 3 61 -12 l33 -19 -3 43 -3 44 -75 2 c-41 0 -88 -2 -105 -6z"></path><path fill="#000000" d="M520 2394 c-52 -14 -112 -29 -132 -35 -31 -8 -41 -17 -58 -56 -55 -126 -166 -460 -156 -470 2 -3 87 61 187 142 l183 147 17 84 c10 47 27 113 38 146 12 34 20 63 18 64 -1 1 -45 -9 -97 -22z"></path><path fill="#000000" d="M700 2393 c-6 -16 -15 -39 -20 -53 -17 -46 -50 -174 -50 -197 0 -22 6 -26 243 -158 l69 -38 -47 69 c-68 99 -120 228 -139 344 -4 20 -15 41 -26 48 -18 11 -21 9 -30 -15z"></path><path fill="#000000" d="M2045 2218 c-48 -76 -142 -194 -243 -306 l-76 -83 26 -52 c14 -29 91 -192 173 -364 l148 -312 95 87 c184 168 413 437 568 667 103 152 197 306 190 312 -5 6 -655 95 -776 108 l-65 6 -40 -63z"></path><path fill="#000000" d="M2941 1972 c-190 -305 -372 -535 -624 -786 -93 -92 -165 -172 -160 -176 4 -4 111 -81 236 -170 l228 -161 67 59 c108 96 293 291 382 402 103 130 201 276 290 432 l70 122 -33 36 c-18 19 -98 105 -177 190 -78 85 -153 165 -165 178 l-22 23 -92 -149z"></path><path fill="#000000" d="M380 1888 l-202 -162 70 -35 70 -34 166 121 c92 67 170 122 175 122 4 0 46 -27 94 -60 47 -33 88 -60 91 -60 3 0 29 16 57 36 l50 37 -178 98 c-98 54 -181 99 -184 99 -4 0 -98 -73 -209 -162z"></path><path fill="#000000" d="M707 1763 c15 -98 18 -102 173 -205 80 -53 148 -97 152 -97 3 -1 4 7 2 17 -2 9 -5 35 -7 57 -2 22 -6 45 -10 52 -10 16 -293 213 -306 213 -6 0 -7 -15 -4 -37z"></path><path fill="#000000" d="M370 1632 l-215 -158 -18 -84 c-20 -94 -36 -392 -20 -375 6 6 123 145 261 311 l251 300 -14 49 c-8 26 -15 63 -15 82 0 18 -3 33 -7 33 -5 -1 -105 -72 -223 -158z"></path><path fill="#000000" d="M1437 1604 c-72 -48 -207 -118 -266 -139 l-36 -12 -154 -502 c-85 -276 -152 -504 -148 -507 9 -9 236 52 343 92 155 57 435 201 510 262 l21 17 -97 405 c-53 223 -98 410 -101 417 -2 8 -28 -4 -72 -33z"></path><path fill="#000000" d="M1632 1589 c3 -8 45 -183 93 -389 72 -305 93 -378 109 -390 35 -25 390 -252 403 -257 6 -3 -22 94 -63 214 -55 160 -82 223 -99 238 -22 18 -71 113 -180 351 -30 66 -40 76 -136 151 -123 94 -134 102 -127 82z"></path><path fill="#000000" d="M427 1218 l-269 -322 27 -13 c24 -13 28 -12 44 9 10 13 119 158 241 323 122 165 227 306 233 313 5 6 6 12 1 12 -5 0 -130 -145 -277 -322z"></path><path fill="#000000" d="M463 1118 c-148 -200 -272 -368 -276 -375 -12 -20 31 -92 89 -150 38 -38 80 -66 139 -94 47 -22 93 -39 102 -37 11 2 75 150 209 483 l192 480 -49 7 c-27 5 -67 17 -89 28 -22 11 -41 20 -44 20 -2 0 -125 -163 -273 -362z"></path><path fill="#000000" d="M832 922 c-105 -262 -194 -484 -197 -492 -4 -11 10 -23 51 -43 31 -15 57 -27 59 -25 5 6 305 995 305 1005 0 6 -6 15 -13 21 -10 9 -52 -87 -205 -466z"></path><path fill="#000000" d="M1635 640 c-71 -44 -186 -105 -255 -136 -112 -51 -346 -133 -425 -150 -27 -5 -8 -17 185 -114 l215 -109 75 5 c167 11 359 60 555 143 100 43 270 131 262 136 -14 12 -464 298 -472 301 -5 1 -68 -33 -140 -76z"></path><path fill="#000000" d="M310 488 c29 -24 494 -254 654 -322 204 -87 159 -55 -109 78 -148 74 -312 149 -364 168 -52 18 -120 47 -150 65 -34 20 -46 25 -31 11z"></path><path fill="#F38435" d="M3515 4609 c-185 -32 -358 -85 -478 -145 -195 -98 -377 -307 -572 -658 -21 -38 -76 -151 -121 -250 -70 -152 -87 -180 -106 -182 -13 -1 -61 -5 -108 -8 l-86 -5 -40 52 c-22 29 -67 75 -101 102 l-60 50 214 318 c118 175 223 337 233 360 37 80 18 170 -42 207 -46 28 -89 26 -393 -15 -368 -50 -391 -54 -426 -78 -57 -39 -74 -71 -74 -142 0 -54 4 -68 23 -87 30 -31 87 -31 327 -2 104 12 191 21 193 19 2 -2 -155 -249 -315 -492 -42 -65 -63 -114 -63 -149 0 -40 29 -93 66 -118 l33 -22 -102 -23 c-235 -52 -356 -110 -473 -226 -86 -85 -131 -154 -181 -275 -46 -113 -65 -210 -65 -335 -1 -234 81 -430 239 -575 119 -109 283 -169 427 -156 69 6 156 25 156 33 0 2 -5 13 -11 24 -9 17 1 32 77 112 110 116 223 257 293 367 30 47 54 86 55 86 1 1 26 -2 56 -6 46 -7 57 -5 70 9 8 10 94 153 190 318 l175 301 45 6 c25 3 118 8 207 12 l161 7 -119 -364 c-65 -199 -116 -365 -114 -368 3 -2 80 -14 171 -27 152 -21 169 -25 195 -50 16 -15 30 -26 32 -23 2 2 65 182 140 399 75 217 141 409 147 426 l11 31 145 7 c168 8 230 26 289 83 72 70 93 158 55 241 -15 34 -29 47 -66 63 -42 19 -58 20 -165 14 l-119 -7 16 43 c9 24 83 238 166 474 122 347 151 441 152 487 1 69 -20 103 -84 136 -55 28 -122 28 -275 1z m-195 -456 c0 -5 -55 -168 -122 -364 l-122 -355 -174 -13 c-96 -6 -176 -10 -178 -8 -8 8 267 533 304 581 20 27 62 66 92 86 78 53 200 97 200 73z m-1430 -1074 c60 -9 190 -60 190 -74 0 -3 -71 -128 -159 -278 -87 -150 -178 -306 -202 -347 -49 -86 -118 -159 -179 -190 -24 -12 -69 -25 -100 -27 -73 -7 -144 23 -201 84 -112 122 -129 314 -43 494 46 96 81 137 173 207 147 111 342 160 521 131z"></path><path fill="#F38435" d="M3190 2114 c0 -9 294 -324 302 -324 15 0 61 82 68 118 3 20 2 57 -2 82 -9 54 -57 103 -115 119 -39 11 -253 15 -253 5z"></path></g></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></symbol>
+</svg>
+<div class="app">
+  <header class="top" id="top"></header>
+  <main id="view"></main>
+</div>
+<div class="foot"><div class="in" id="foot"></div></div>
+<div id="ov"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+// ═══ Зеніт-Авто.облік — Водій (тестова програма) ═══════════════════════
+// Рейс з маршрутного листа помічника логіста. Склад накладних — ЗАГЛУШКА (артикули «ЗГ-…»).
+// Події (скани, кількість, оплати, QR, GPS) пишуться в чергу на телефоні й досилаються на сервер.
+const API_BASE = (() => { try { return new URLSearchParams(location.search).get('api') || 'https://primary-production-4b93e.up.railway.app/webhook'; } catch (_) { return 'https://primary-production-4b93e.up.railway.app/webhook'; } })();
+const AUTH_KEY = 'zm_token', USER_KEY = 'zm_user', DV_KEY = 'zm_dv';
+
+// ─── утиліти ──────────────────────────────────────────────
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => v === null || v === undefined ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const num = v => Number(v) || 0;
+const r2 = v => Math.round(num(v) * 100) / 100;
+const money = v => num(v).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hm = s => s ? new Date(s).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '';
+const ic = id => `<svg class="ic"><use href="#${id}"/></svg>`;
+const short = c => c && c.length > 8 ? '…' + c.slice(-7) : (c || '');
+const cname = s => String(s || '').replace(/\s*\(И\)\s*$/u, '');
+const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
+function toast(msg, er) {
+  const t = document.createElement('div'); t.className = 'toast' + (er ? ' er' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), er ? 4500 : 2600);
+}
+function ask({ title, text, ok = 'Так', cancel = 'Скасувати', danger }) {
+  return new Promise(res => {
+    const ov = $('#ov');
+    ov.innerHTML = `<div class="ov"><div class="sheet"><h3>${esc(title)}</h3>${text ? `<p class="mu" style="margin:0 0 14px">${text}</p>` : ''}
+      <div class="grid2"><button class="btn s" data-a="no">${esc(cancel)}</button><button class="btn ${danger ? 'd' : 'p'}" data-a="yes">${esc(ok)}</button></div></div></div>`;
+    ov.querySelector('[data-a=no]').onclick = () => { ov.innerHTML = ''; res(false); };
+    ov.querySelector('[data-a=yes]').onclick = () => { ov.innerHTML = ''; res(true); };
+  });
+}
+
+// ─── вхід і API ───────────────────────────────────────────
+const Auth = {
+  token: null, user: null,
+  load() { try { this.token = localStorage.getItem(AUTH_KEY); this.user = JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (_) {} },
+  save(t, u) { this.token = t; this.user = u; try { localStorage.setItem(AUTH_KEY, t); localStorage.setItem(USER_KEY, JSON.stringify(u)); } catch (_) {} },
+  clear() { this.token = null; this.user = null; try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem(USER_KEY); } catch (_) {} }
+};
+Auth.load();
+const SRV_UK = { 'Нужно войти': 'Потрібно увійти', 'Вход истёк, войдите снова': 'Вхід закінчився, увійдіть знову', 'Неверный логин или пароль': 'Невірний логін або пароль',
+  'Недостаточно прав': 'Недостатньо прав', 'Учётная запись заблокирована': 'Обліковий запис заблоковано', 'Рейс не найден': 'Рейс не знайдено',
+  'Не выбран маршрутный лист': 'Не вибрано маршрутний лист', 'Лист не найден. Загрузите его в помощник логиста': 'Лист не знайдено в помічнику логіста',
+  'В листе нет накладных': 'У листі немає накладних', 'Рейс уже закрыт': 'Рейс уже закрито', 'Не все точки завершены': 'Не всі точки завершено',
+  'У клиента все места уже отсканированы': 'У клієнта всі місця вже відскановано', 'Пустой код': 'Порожній код' };
+const tr = m => !m ? m : (SRV_UK[m] || String(m).replace(/^Место другого клиента: /, 'Місце іншого клієнта: '));
+class NetErr extends Error {}
+async function api(path, body) {
+  let res;
+  const headers = { 'Content-Type': 'application/json' };
+  if (Auth.token) headers.Authorization = 'Bearer ' + Auth.token;
+  try { res = await fetch(API_BASE + path, { method: 'POST', headers, body: JSON.stringify(body || {}) }); }
+  catch (e) { throw new NetErr('Немає звʼязку з сервером'); }
+  let data = null; try { data = await res.json(); } catch (_) {}
+  if (res.status === 401 && path !== '/logist/auth/login') { Auth.clear(); render(); throw new Error(tr(data && data.error) || 'Потрібно увійти'); }
+  if (!res.ok || !data || data.success === false) throw new Error(tr(data && data.error) || ('Помилка сервера: ' + res.status));
+  return data;
+}
+
+// ─── стан на телефоні ─────────────────────────────────────
+// D = { S: стан рейсу з сервера (+ локальні зміни), Q: черга подій, view, pid, mapOn, pick: { date } }
+let D = (() => { try { return JSON.parse(localStorage.getItem(DV_KEY) || 'null'); } catch (_) { return null; } })() || {};
+D.Q = D.Q || []; D.view = D.view || 'trip';
+const persist = () => { try { localStorage.setItem(DV_KEY, JSON.stringify(D)); } catch (_) {} };
+const S = () => D.S;
+const P = pid => S() && S().points.find(p => p.pid === pid);
+const isOpen = () => S() && S().trip.status === 'open';
+const placeLines = (p, no) => (p.lines || []).filter(l => l.place === no);
+const invSum = p => r2((p.invoices || []).reduce((a, i) => a + num(i.sum), 0));
+const retSum = p => r2((p.lines || []).reduce((a, l) => a + (num(l.qty) - num(l.taken)) * num(l.price), 0));
+const due = p => r2(invSum(p) - retSum(p));
+const bound = p => (p.places || []).filter(x => x.code).length;
+function summary() {
+  const s = { points: 0, done: 0, total: 0, returns: 0, due: 0, cash: 0, cash_clients: 0, bank: 0, bank_clients: 0, debt: 0, debt_clients: 0, unbound: 0, qr: 0 };
+  for (const p of S().points) {
+    s.points++; if (p.done) s.done++;
+    const d = due(p); s.total += invSum(p); s.returns += retSum(p); s.due += d;
+    s.unbound += (p.places || []).length - bound(p); s.qr += (p.qr || []).length;
+    const f = p.pay && p.pay.form;
+    if (f === 'cash') { s.cash += num(p.pay.amount); s.cash_clients++; }
+    if (f === 'bank') { s.bank += d; s.bank_clients++; }
+    if ((f === 'cash' || f === 'none') && num(p.pay && p.pay.amount) < d - 0.004) { s.debt += d - num(p.pay && p.pay.amount); s.debt_clients++; }
+  }
+  for (const k of ['total', 'returns', 'due', 'cash', 'bank', 'debt']) s[k] = r2(s[k]);
+  return s;
+}
+
+// подія: застосувати на телефоні одразу, покласти в чергу, відправити
+// повертає результат локальної перевірки ({ ok, kind, error, place })
+function applyLocal(e) {
+  const s = S(); if (!s) return { ok: false };
+  const p = e.pid !== undefined ? P(e.pid) : null;
+  switch (e.type) {
+    case 'bind': {
+      const code = String(e.code || '').replace(/\s/g, '');
+      if (!code) return { ok: false, error: 'Порожній код' };
+      for (const q of s.points) for (const pl of q.places || []) if (pl.code === code) {
+        if (q.pid === e.pid) return { ok: true, kind: 'again', place: pl.no };
+        return { ok: false, kind: 'foreign', client: q.client, error: 'Місце іншого клієнта: ' + cname(q.client) };
+      }
+      const pl = (p.places || []).find(x => e.place ? x.no === e.place && !x.code : !x.code) || (p.places || []).find(x => !x.code);
+      if (!pl) return { ok: false, kind: 'extra', error: 'У клієнта всі місця вже відскановано' };
+      pl.code = code; e.place = pl.no; return { ok: true, kind: 'new', place: pl.no };
+    }
+    case 'unbind': for (const q of s.points) for (const pl of q.places || []) if (pl.no === e.place) pl.code = null; return { ok: true };
+    case 'qty': for (const q of s.points) for (const l of q.lines || []) if (l.no === e.line) l.taken = Math.max(0, Math.min(num(l.qty), num(e.taken))); return { ok: true };
+    case 'pay': p.pay = { form: e.form, amount: e.form === 'cash' ? r2(e.amount) : null, comment: e.comment || null }; return { ok: true };
+    case 'done': p.done = true; p.done_at = e.at; return { ok: true };
+    case 'undo': p.done = false; p.done_at = null; return { ok: true };
+    case 'undelivered':
+      p.undelivered = e.on !== false;
+      for (const l of p.lines || []) l.taken = p.undelivered ? 0 : l.qty;
+      p.pay = p.undelivered ? { form: 'none', amount: null } : null; return { ok: true };
+    case 'qr': p.qr = (p.qr || []).concat([{ raw: e.raw, at: e.at }]); return { ok: true };
+    case 'close': if (s.points.some(q => !q.done)) return { ok: false, error: 'Не всі точки завершено' }; s.trip.status = 'closed'; s.trip.closed_at = e.at; return { ok: true };
+  }
+  return { ok: true };
+}
+function push(type, data) {
+  if (!S()) return { ok: false };
+  if (!isOpen() && type !== 'gps') { toast('Рейс уже закрито', true); return { ok: false }; }
+  const e = Object.assign({ uid: uid(), type, at: new Date().toISOString() }, data);
+  const r = type === 'gps' ? { ok: true } : applyLocal(e);
+  if (r.ok || type === 'bind' && r.kind === 'again') {
+    if (!(type === 'bind' && r.kind === 'again')) { D.Q.push(Object.assign({ trip_id: S().trip.id }, e)); persist(); syncSoon(); }
+  }
+  return r;
+}
+
+// ─── синхронізація ────────────────────────────────────────
+let syncing = false, syncT = null, online = navigator.onLine !== false, lastErr = '';
+function syncSoon(ms = 700) { clearTimeout(syncT); syncT = setTimeout(sync, ms); }
+async function sync() {
+  if (syncing || !S() || !Auth.token) return;
+  const tid = S().trip.id;
+  const batch = D.Q.filter(e => e.trip_id === tid).slice(0, 200);
+  syncing = true;
+  try {
+    const d = await api('/logist/driver/events', { trip_id: tid, events: batch.map(({ trip_id, ...e }) => e) });
+    online = true; lastErr = '';
+    const sent = new Set(batch.map(e => e.uid));
+    D.Q = D.Q.filter(e => !sent.has(e.uid));
+    // помилки, яких телефон не побачив сам (напр. наклейку вже привʼязано з іншого телефона)
+    for (const e of batch) { const r = d.results && d.results[e.uid]; if (r && r.ok === false && e.type !== 'gps') toast(tr(r.error) || 'Подію не прийнято', true); }
+    if (S() && S().trip.id === tid) {
+      D.S = { trip: d.trip, points: d.points };
+      for (const e of D.Q) if (e.trip_id === tid && e.type !== 'gps') applyLocal(e);   // ще не відправлене — поверх
+    }
+    persist(); render(true);
+    if (D.Q.some(e => e.trip_id === tid)) syncSoon(300);
+  } catch (e) {
+    if (e instanceof NetErr) online = false; else lastErr = e.message;
+    renderTop();
+  } finally { syncing = false; }
+}
+setInterval(() => { if (D.Q.length) sync(); }, 15000);
+addEventListener('online', () => { online = true; sync(); });
+addEventListener('offline', () => { online = false; renderTop(); });
+
+// GPS — раз на хвилину, поки рейс відкритий
+let gpsW = null, gpsLast = 0;
+function gpsStart() {
+  if (gpsW !== null || !navigator.geolocation || !isOpen()) return;
+  try {
+    gpsW = navigator.geolocation.watchPosition(pos => {
+      if (!isOpen()) return gpsStop();
+      if (Date.now() - gpsLast < 60000) return;
+      gpsLast = Date.now();
+      push('gps', { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) });
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
+  } catch (_) {}
+}
+function gpsStop() { if (gpsW !== null) { try { navigator.geolocation.clearWatch(gpsW); } catch (_) {} gpsW = null; } }
+
+// ─── сканер: камера (html5-qrcode) + ТСД (клавіатурний сканер) + ввід руками ──
+let scanLib = null, scanner = null, scanCb = null, scanLastCode = '', scanLastAt = 0;
+function loadScanLib() {
+  if (scanLib) return scanLib;
+  scanLib = new Promise((res, rej) => {
+    const srcs = ['https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'];
+    const tryLoad = i => {
+      if (i >= srcs.length) { scanLib = null; return rej(new Error('Не вдалося завантажити сканер')); }
+      const s = document.createElement('script'); s.src = srcs[i];
+      s.onload = () => window.Html5Qrcode ? res(window.Html5Qrcode) : tryLoad(i + 1); s.onerror = () => tryLoad(i + 1);
+      document.head.appendChild(s);
+    };
+    tryLoad(0);
+  });
+  return scanLib;
+}
+// openScanner({ title, hint, keepOpen, onCode(code) → { ok, text } })
+async function openScanner({ title, hint, keepOpen, onCode }) {
+  scanCb = { keepOpen, onCode };
+  $('#ov').innerHTML = `<div class="ov"><div class="sheet">
+    <div class="row"><h3>${esc(title)}</h3><button class="chipbtn" id="sc-x">Закрити</button></div>
+    <div id="reader"></div>
+    <div class="scanres in" id="sc-res">${esc(hint || 'Наведіть камеру на штрихкод')}</div>
+    <label class="lb">Або введіть код вручну / скануйте сканером ТСД</label>
+    <div class="row" style="gap:8px"><input class="fld mono" id="sc-in" inputmode="numeric" autocomplete="off" placeholder="0000000000000006547037"><button class="btn p" style="width:auto;padding:11px 16px" id="sc-ok">OK</button></div>
+  </div></div>`;
+  $('#sc-x').onclick = closeScanner;
+  const inp = $('#sc-in');
+  $('#sc-ok').onclick = () => { const v = inp.value.trim(); if (v) { inp.value = ''; scanHit(v); } };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#sc-ok').click(); } };
+  try {
+    const H = await loadScanLib();
+    if (!scanCb) return;
+    scanner = new H('reader', { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+    await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: (w, h) => ({ width: Math.floor(w * .85), height: Math.floor(Math.min(h, w) * .55) }) },
+      code => scanHit(code), () => {});
+  } catch (e) {
+    const r = $('#sc-res'); if (r) { r.className = 'scanres in'; r.textContent = 'Камера недоступна (' + (e && e.message || e) + '). Введіть код вручну або скануйте сканером ТСД.'; }
+    const rd = $('#reader'); if (rd) rd.style.minHeight = '0';
+  }
+}
+function scanHit(code) {
+  code = String(code || '').trim();
+  if (!code || !scanCb) return;
+  if (code === scanLastCode && Date.now() - scanLastAt < 2500) return;     // та сама наклейка ще перед камерою
+  scanLastCode = code; scanLastAt = Date.now();
+  const r = scanCb.onCode(code) || {};
+  const box = $('#sc-res');
+  if (box) { box.className = 'scanres ' + (r.ok ? 'ok' : 'er'); box.textContent = r.text || ''; }
+  vib(r.ok ? 40 : [200, 80, 200]);
+  if (r.ok && !scanCb.keepOpen) setTimeout(closeScanner, 600);
+}
+async function closeScanner() {
+  const s = scanner; scanner = null; scanCb = null; $('#ov').innerHTML = '';
+  if (s) { try { await s.stop(); } catch (_) {} try { s.clear(); } catch (_) {} }
+  render();
+}
+// апаратний сканер ТСД: символи йдуть дуже швидко й закінчуються Enter
+let kb = '', kbT = 0;
+document.addEventListener('keydown', ev => {
+  const t = ev.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  const now = Date.now(); if (now - kbT > 80) kb = ''; kbT = now;
+  if (ev.key === 'Enter') { if (kb.length >= 4) { const c = kb; kb = ''; ev.preventDefault(); wedge(c); } return; }
+  if (ev.key.length === 1) kb += ev.key;
+});
+function wedge(code) {
+  if (scanCb) return scanHit(code);
+  if (D.view === 'point' && isOpen()) { const r = bindCode(D.pid, code); vib(r.ok ? 40 : [200, 80, 200]); render(); return; }
+  if (D.view === 'pay' && isOpen()) { push('qr', { pid: D.pid, raw: code }); toast('QR збережено'); render(); return; }
+  if (S()) {                                           // з переліку точок — відкрити точку, якщо наклейку вже привʼязано
+    for (const p of S().points) if ((p.places || []).some(x => x.code === code)) { go('point', p.pid); return; }
+    toast('Відкрийте точку клієнта й скануйте там', true);
+  }
+}
+
+// ─── дії ──────────────────────────────────────────────────
+let lastAlert = null;
+function bindCode(pid, code) {
+  const p = P(pid), r = push('bind', { pid, code });
+  let text;
+  if (r.ok && r.kind === 'again') text = 'Вже відскановано: місце ' + placeIdx(p, r.place);
+  else if (r.ok) text = 'Місце ' + placeIdx(p, r.place) + ' з ' + p.places.length + ' — ' + short(code);
+  else text = r.error || 'Помилка';
+  lastAlert = r.ok ? null : { kind: r.kind, text: r.kind === 'foreign' ? `Не цей клієнт. Наклейка ${short(code)} — ${cname(r.client)}. Не віддавати.` : text };
+  return { ok: r.ok, text };
+}
+const placeIdx = (p, no) => (p.places || []).findIndex(x => x.no === no) + 1;
+function go(view, pid) { D.view = view; if (pid !== undefined) D.pid = pid; lastAlert = null; persist(); render(); scrollTo(0, 0); }
+async function openTrip(date, no, restart) {
+  $('#view').innerHTML = '<div class="empty">Відкриваю рейс…</div>';
+  try {
+    const d = await api('/logist/driver/trip', { date, no, restart: !!restart });
+    D.S = { trip: d.trip, points: d.points }; D.Q = D.Q.filter(e => e.trip_id === d.trip.id); D.view = 'trip'; D.mapOn = false; persist();
+    if (isOpen()) gpsStart();
+    render(); scrollTo(0, 0);
+  } catch (e) { toast(e.message, true); D.view = 'pick'; render(); }
+}
+
+// ─── шапка й низ ──────────────────────────────────────────
+function renderTop() {
+  const v = D.view, s = S();
+  const pend = D.Q.filter(e => e.type !== 'gps').length;
+  const net = !online ? '<span class="net off"><i></i>Немає звʼязку</span>' : pend ? `<span class="net wait"><i></i>Не відправлено: ${pend}</span>` : '<span class="net"><i></i>Онлайн</span>';
+  let r1;
+  const backTo = { point: 'trip', pay: 'point', sum: 'trip' }[v];
+  if (backTo && s) {
+    const p = P(D.pid);
+    const t = v === 'sum' ? 'Підсумок рейсу' : v === 'pay' ? 'Оплата' : cname(p && p.client);
+    const st = v === 'sum' ? `${esc(s.trip.code || '')} · ${esc(s.trip.date)}` : esc(p && p.addr || '');
+    r1 = `<button class="back" id="t-back" aria-label="Назад"><svg class="ic"><use href="#i-back"/></svg></button><div style="min-width:0"><div class="ttl">${esc(t)}</div><div class="sub">${st}</div></div>${net}`;
+  } else {
+    const t = v === 'pick' ? 'Вибір рейсу' : s ? 'Рейс ' + esc(s.trip.code || s.trip.no) : 'Водій';
+    const st = v !== 'pick' && s ? `МЛ ${esc(s.trip.no)} · ${esc(s.trip.car || '')}` : 'Зеніт-Авто.облік';
+    r1 = `<span class="logo"><svg viewBox="0 0 384 462"><use href="#logo"/></svg></span><div style="min-width:0"><div class="ttl">${t}</div><div class="sub">${st}</div></div>${net}`;
+  }
+  const test = s && v !== 'pick' && v !== 'login' ? `<div class="test"><span>ТЕСТ · ${esc(s.trip.date)} · <b>${esc(s.trip.driver || '—')}</b></span><button id="t-chg">Змінити рейс</button></div>` : '';
+  $('#top').innerHTML = `<div class="r1">${r1}</div>${lastErr ? `<div class="note" style="margin:7px 0 0">${esc(lastErr)}</div>` : ''}${test}`;
+  const b = $('#t-back'); if (b) b.onclick = () => go(backTo);
+  const c = $('#t-chg'); if (c) c.onclick = () => go('pick');
+}
+function tabs() {
+  const t = [['i-qr', 'Мій код', 'code'], ['i-route', 'Рейс', 'trip'], ['i-list', 'Завдання', 'tasks'], ['i-mark', 'Відмітки', 'marks']];
+  const cur = ['trip', 'point', 'pay', 'sum', 'pick'].includes(D.view) ? 'trip' : D.view;
+  return `<div class="tabs">${t.map(([i, n, k]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${ic(i)}${n}</button>`).join('')}</div>`;
+}
+function bindTabs() { $$('[data-tab]').forEach(b => b.onclick = () => { const k = b.dataset.tab; go(k === 'trip' ? (S() ? 'trip' : 'pick') : k); }); }
+
+// ─── екрани ───────────────────────────────────────────────
+let mapObj = null;
+function render(fromSync) {
+  if (!Auth.token) return viewLogin();
+  if (!S() && D.view !== 'pick' && ['trip', 'point', 'pay', 'sum'].includes(D.view)) D.view = 'pick';
+  if (fromSync && (D.view === 'pay' || $('#ov').innerHTML)) { renderTop(); return; }   // не збивати введення суми
+  renderTop();
+  if (mapObj && !(D.view === 'trip' && D.mapOn)) { mapObj.remove(); mapObj = null; }
+  ({ pick: viewPick, trip: viewTrip, point: viewPoint, pay: viewPay, sum: viewSum }[D.view] || viewStub)();
+  bindTabs();
+}
+
+function viewLogin() {
+  $('#top').innerHTML = `<div class="r1"><span class="logo"><svg viewBox="0 0 384 462"><use href="#logo"/></svg></span><div><div class="ttl">Зеніт-Авто.облік</div><div class="sub">Водій · тестова програма</div></div></div>`;
+  $('#foot').innerHTML = '';
+  $('#view').innerHTML = `<div class="login card"><h3 style="margin:4px 0 12px">Вхід</h3>
+    <label class="lb">Логін</label><input class="fld" id="l-u" autocomplete="username" autocapitalize="none">
+    <label class="lb">Пароль</label><input class="fld" id="l-p" type="password" autocomplete="current-password">
+    <div class="mu sm" style="margin:10px 2px">Той самий логін, що в помічнику логіста.</div>
+    <button class="btn p" id="l-go">Увійти</button><div id="l-er" class="alert" hidden style="margin-top:10px"></div></div>`;
+  const go_ = async () => {
+    const er = $('#l-er'); er.hidden = true;
+    try {
+      const d = await api('/logist/auth/login', { login: $('#l-u').value.trim(), password: $('#l-p').value, device: 'driver: ' + navigator.userAgent.slice(0, 90) });
+      Auth.save(d.token, d.user); D.view = S() ? 'trip' : 'pick'; persist(); render();
+    } catch (e) { er.textContent = e.message; er.hidden = false; }
+  };
+  $('#l-go').onclick = go_; $('#l-p').onkeydown = e => { if (e.key === 'Enter') go_(); };
+}
+
+function viewStub() {
+  const n = { code: 'Мій код', tasks: 'Завдання', marks: 'Відмітки' }[D.view] || '';
+  $('#view').innerHTML = `<div class="empty"><b>${n}</b><br>Розділ PWA облік. У тестовій програмі водія тут нічого немає.</div>`;
+  $('#foot').innerHTML = tabs();
+}
+
+async function viewPick() {
+  $('#foot').innerHTML = tabs();
+  $('#view').innerHTML = '<div class="empty">Завантажую листи…</div>';
+  let d;
+  try { d = await api('/logist/driver/sheets', { date: (D.pick && D.pick.date) || '' }); }
+  catch (e) { $('#view').innerHTML = `<div class="alert">${esc(e.message)}</div>${S() ? '<button class="btn s" id="pk-back">Повернутися до рейсу</button>' : ''}`; const b = $('#pk-back'); if (b) b.onclick = () => go('trip'); return; }
+  if (D.view !== 'pick') return;
+  const cur = S() && S().trip;
+  $('#view').innerHTML = `
+    <div class="note">Тестова програма: оберіть маршрутний лист — водій береться з листа. У робочій програмі рейс приходитиме водію сам.<br><b>Склад накладних — заглушка</b> (артикули «ЗГ-…»), поки 1С його не вивантажує.</div>
+    <div class="dates">${(d.dates || []).map(x => `<button class="chipbtn ${x === d.date ? 'on' : ''}" data-d="${x}">${x.slice(0, 5)}</button>`).join('')}</div>
+    ${!d.sheets.length ? '<div class="empty">На цю дату листів немає. Їх завантажує логіст у помічнику.</div>' : ''}
+    ${d.sheets.map(s => `<button class="card sheetcard" data-no="${esc(s.no)}">
+       <div class="row"><b>${esc(s.code || s.route || s.no)}</b>${s.trip ? `<span class="tag ${s.trip.status === 'open' ? 'or' : 'ok'}">${s.trip.status === 'open' ? 'рейс відкрито' : 'закрито'}</span>` : ''}</div>
+       <div class="sm" style="margin-top:3px">${esc(s.driver || 'водій не вказаний')}</div>
+       <div class="mu sm">МЛ ${esc(s.no)} · ${s.points} точ. · ${s.rows} накл. · ${money(s.total)} грн${s.has_places ? '' : ' · місць нема в листі'}</div>
+       ${cur && cur.no === s.no && cur.date === d.date ? '<div class="tag or" style="margin-top:6px">зараз відкрито тут</div>' : ''}
+     </button>`).join('')}`;
+  $$('[data-d]').forEach(b => b.onclick = () => { D.pick = { date: b.dataset.d }; persist(); viewPick(); });
+  $$('[data-no]').forEach(b => b.onclick = () => { D.pick = { date: d.date }; openTrip(d.date, b.dataset.no); });
+}
+
+function pointStatus(p, next) {
+  if (p.undelivered) return '<span class="tag er">Не видано</span>';
+  if (p.done) {
+    const f = p.pay && p.pay.form, d = due(p), a = num(p.pay && p.pay.amount);
+    if (f === 'bank') return '<span class="tag">Р/С</span>';
+    if (f === 'none') return `<span class="tag wa">Борг ${money(d)}</span>`;
+    if (a < d - 0.004) return `<span class="tag wa">Борг ${money(d - a)}</span>`;
+    return '<span class="tag ok">Готівка</span>';
+  }
+  if (bound(p)) return `<span class="tag or">${bound(p)}/${p.places.length} місць</span>`;
+  return next ? '<span class="tag or">Наступна</span>' : '';
+}
+
+function viewTrip() {
+  const s = S(), sm = summary();
+  const next = s.points.find(p => !p.done);
+  const closed = s.trip.status !== 'open';
+  $('#view').innerHTML = `
+    ${closed ? `<div class="note" style="background:var(--ok-bg);color:var(--ok)"><b>Рейс закрито ${hm(s.trip.closed_at)}.</b> Зміни вже не приймаються.</div>` : ''}
+    <div class="card">
+      <div class="row"><b>${sm.done} з ${sm.points} точок</b><span class="mu sm">${s.points.reduce((a, p) => a + (p.places || []).length, 0)} місць · ${money(sm.total)} грн</span></div>
+      <div class="bar ${sm.done === sm.points ? 'ok' : ''}"><i style="width:${sm.points ? sm.done / sm.points * 100 : 0}%"></i></div>
+      <div class="row sm"><span>Готівка <b>${money(sm.cash)}</b></span><span>Р/С <b>${sm.bank_clients}</b></span><span>Борг <b style="color:var(--wa)">${money(sm.debt)}</b></span></div>
+    </div>
+    <div class="h2"><span>Усі точки</span><button class="chipbtn ${D.mapOn ? 'on' : ''}" id="tr-map">${ic('i-map')}Карта</button></div>
+    ${D.mapOn ? '<div id="map"></div>' : ''}
+    ${s.points.map(p => `<button class="pt ${p.done ? 'done' : ''} ${next && p.pid === next.pid && !closed ? 'next' : ''}" data-pid="${p.pid}">
+       <span class="no">${p.done ? '✓' : p.ord}</span>
+       <span style="min-width:0"><span class="nm">${esc(cname(p.client))}</span><div class="ad">${esc(p.addr || '')}</div>
+         <div class="ad">${(p.invoices || []).length} накл. · ${(p.places || []).length} місць</div></span>
+       <span class="rt"><span>${money(due(p))}</span>${pointStatus(p, next && p.pid === next.pid)}</span>
+     </button>`).join('')}
+    <button class="btn s" id="tr-sum" style="margin-top:6px">${ic('i-file')}Підсумок рейсу</button>`;
+  $('#foot').innerHTML = tabs();
+  $('#tr-map').onclick = () => { D.mapOn = !D.mapOn; persist(); render(); };
+  $('#tr-sum').onclick = () => go('sum');
+  $$('[data-pid]').forEach(b => b.onclick = () => go('point', Number(b.dataset.pid)));
+  if (D.mapOn) drawMap();
+  if (isOpen()) gpsStart();
+}
+
+function drawMap() {
+  if (!window.L) { $('#map').innerHTML = '<div class="empty">Карта не завантажилась. Перевірте звʼязок і відкрийте ще раз.</div>'; return; }
+  const pts = S().points.filter(p => p.geo && p.geo.lat);
+  if (mapObj) { mapObj.remove(); mapObj = null; }
+  mapObj = L.map('map', { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' }).addTo(mapObj);
+  if (!pts.length) { mapObj.setView([49.99, 36.23], 11); return; }
+  const ll = pts.map(p => [p.geo.lat, p.geo.lng]);
+  pts.forEach(p => L.marker([p.geo.lat, p.geo.lng], { icon: L.divIcon({ className: '', html: `<div class="mk ${p.done ? 'done' : ''}">${p.ord}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+    .addTo(mapObj).on('click', () => go('point', p.pid)));
+  mapObj.fitBounds(ll, { padding: [30, 30] });
+  const line = L.polyline(ll, { color: '#F38435', weight: 3, opacity: .5, dashArray: '6 6' }).addTo(mapObj);
+  if (ll.length > 1) {                              // маршрут дорогами (OSRM); без звʼязку — пунктир
+    fetch('https://router.project-osrm.org/route/v1/driving/' + ll.map(x => x[1] + ',' + x[0]).join(';') + '?overview=full&geometries=geojson')
+      .then(r => r.json()).then(j => {
+        if (!mapObj || !j.routes || !j.routes[0]) return;
+        line.remove(); L.geoJSON(j.routes[0].geometry, { style: { color: '#F38435', weight: 4, opacity: .85 } }).addTo(mapObj);
+      }).catch(() => {});
+  }
+}
+
+function viewPoint() {
+  const p = P(D.pid); if (!p) return go('trip');
+  const nb = bound(p), np = (p.places || []).length, open = isOpen() && !p.done;
+  const ret = retSum(p);
+  const inv = (p.invoices || []).map(i => `<div class="kv sm"><span class="mono">${esc(i.inv)}</span><span>${money(i.sum)} · ${i.places} м.</span></div>`).join('');
+  const nav = p.geo && p.geo.lat ? `https://www.google.com/maps/dir/?api=1&destination=${p.geo.lat},${p.geo.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((p.addr || '') + ', Харків')}`;
+  $('#view').innerHTML = `
+    ${lastAlert ? `<div class="alert">${ic('i-alert')}<span>${esc(lastAlert.text)}</span></div>` : ''}
+    ${p.done ? `<div class="note" style="background:var(--ok-bg);color:var(--ok)"><b>Точку завершено ${hm(p.done_at)}.</b>${isOpen() ? ' <button class="chipbtn" id="pt-undo" style="margin-left:6px">Відкрити знову</button>' : ''}</div>` : ''}
+    ${p.undelivered ? '<div class="note" style="background:var(--er-bg);color:var(--er)"><b>Не видано.</b> Весь товар повертається на склад.</div>' : ''}
+    <div class="grid2" style="margin-bottom:10px"><a class="btn s" href="${nav}" target="_blank" rel="noopener" style="text-decoration:none">${ic('i-nav')}Навігація</a>
+      <button class="btn s" id="pt-und" ${open ? '' : 'disabled'}>${p.undelivered ? 'Скасувати «Не видано»' : 'Не видано'}</button></div>
+    ${p.note ? `<div class="note">Примітка: ${esc(p.note)}</div>` : ''}
+    <div class="card"><div class="row"><b>Місця: ${nb} з ${np}</b><span class="mu sm">${(p.invoices || []).length} накл.</span></div>
+      <div class="bar ${nb === np ? 'ok' : ''}"><i style="width:${np ? nb / np * 100 : 0}%"></i></div>${inv}</div>
+    <button class="btn p" id="pt-scan" ${open && !p.undelivered ? '' : 'disabled'} style="margin-bottom:12px">${ic('i-scan')}Сканувати наклейку</button>
+    <div class="h2"><span>Склад</span><span class="tag wa">заглушка</span></div>
+    ${(p.places || []).map((pl, i) => {
+      const ls = placeLines(p, pl.no), hasRet = ls.some(l => num(l.taken) < num(l.qty));
+      return `<div class="place ${pl.code ? 'on' : 'off'} ${hasRet ? 'ret' : ''}">
+        <div class="ph"><b>Місце ${i + 1}</b><span class="mono mu">${pl.code ? esc(short(pl.code)) : ''}</span>
+          <span style="margin-left:auto">${pl.code ? '<span class="tag ok">✓ відскановано</span>' : '<span class="tag">не відскановано</span>'}</span></div>
+        ${ls.map(l => `<div class="ln"><div class="nm"><div>${esc(l.name)}</div><div class="mu xs">${esc(l.article)} · ${money(l.price)} × ${num(l.qty)}${num(l.taken) < num(l.qty) ? ` · <b style="color:var(--wa)">повернення ${num(l.qty) - num(l.taken)}</b>` : ''}</div></div>
+          <div class="stp"><button data-q="${l.no}" data-d="-1" ${open && !p.undelivered ? '' : 'disabled'}>−</button><span>${num(l.taken)}</span><button data-q="${l.no}" data-d="1" ${open && !p.undelivered ? '' : 'disabled'}>+</button></div></div>`).join('')}
+      </div>`; }).join('')}`;
+  $('#foot').innerHTML = `<div class="act"><div class="sum"><div class="mu xs">До сплати</div>${ret > 0 ? `<s class="mu xs">${money(invSum(p))}</s> ` : ''}<span class="big">${money(due(p))}</span></div>
+    <button class="btn p" id="pt-pay" ${isOpen() ? '' : 'disabled'}>${p.done ? 'Оплата' : 'До оплати'}</button></div>`;
+  $('#pt-pay').onclick = async () => {
+    if (!p.done && !p.undelivered && nb < np && !await ask({ title: 'Не всі місця відскановано', text: `Відскановано ${nb} з ${np}. Все одно перейти до оплати?`, ok: 'Перейти' })) return;
+    go('pay');
+  };
+  $('#pt-scan').onclick = () => openScanner({ title: 'Наклейка місця', hint: cname(p.client) + ' · місць ' + np, keepOpen: true, onCode: c => bindCode(p.pid, c) });
+  $('#pt-und').onclick = async () => {
+    if (!p.undelivered && !await ask({ title: 'Клієнт нічого не взяв?', text: 'Весь товар точки піде в повернення, оплата — «Не платив».', ok: 'Не видано', danger: true })) return;
+    push('undelivered', { pid: p.pid, on: !p.undelivered }); render();
+  };
+  const u = $('#pt-undo'); if (u) u.onclick = () => { push('undo', { pid: p.pid }); render(); };
+  $$('[data-q]').forEach(b => b.onclick = () => {
+    const l = p.lines.find(x => x.no === Number(b.dataset.q));
+    push('qty', { line: l.no, taken: Math.max(0, Math.min(num(l.qty), num(l.taken) + Number(b.dataset.d))) }); render(); });
+}
+
+let payDraft = null;
+function viewPay() {
+  const p = P(D.pid); if (!p) return go('trip');
+  const d = due(p), ret = retSum(p);
+  if (!payDraft || payDraft.pid !== p.pid) payDraft = { pid: p.pid, form: p.pay ? p.pay.form : (p.undelivered ? 'none' : null), amount: p.pay && p.pay.form === 'cash' ? p.pay.amount : d, comment: (p.pay && p.pay.comment) || '' };
+  const f = payDraft.form, a = r2(payDraft.amount);
+  const retLines = (p.lines || []).filter(l => num(l.taken) < num(l.qty));
+  $('#view').innerHTML = `
+    <div class="card">
+      <div class="kv"><span>За накладними</span><span>${money(invSum(p))}</span></div>
+      ${ret > 0 ? `<div class="kv"><span>Повернення<div class="mu xs">${retLines.map(l => esc(l.name) + ' × ' + (num(l.qty) - num(l.taken))).join('<br>')}</div></span><span style="color:var(--wa)">−${money(ret)}</span></div>` : ''}
+      <div class="kv"><b>До сплати</b><span class="big">${money(d)}</span></div>
+    </div>
+    <b>Як оплатив</b>
+    <div class="seg"><button data-f="cash" class="${f === 'cash' ? 'on' : ''}">Готівка</button><button data-f="bank" class="${f === 'bank' ? 'on' : ''}">Р/С</button><button data-f="none" class="${f === 'none' ? 'on' : ''}">Не платив</button></div>
+    ${f === 'cash' ? `<label class="lb">Отримано, грн</label><input class="inp" id="py-a" inputmode="decimal" value="${String(a).replace('.', ',')}">
+      <div id="py-debt"></div>` : ''}
+    ${f === 'none' && d > 0 ? `<div class="note">Борг клієнта: <b>${money(d)}</b></div>` : ''}
+    <label class="lb">QR оплати</label>
+    <button class="btn s" id="py-qr" ${isOpen() ? '' : 'disabled'}>${ic('i-qr')}Сканувати QR</button>
+    ${(p.qr || []).map(q => `<div class="qr mono">${esc(q.raw)}<div class="mu xs">${hm(q.at)}</div></div>`).join('')}
+    <label class="lb">Коментар</label><textarea class="fld" id="py-c" placeholder="Напр.: решту обіцяв у пʼятницю">${esc(payDraft.comment)}</textarea>`;
+  $('#foot').innerHTML = `<div class="act"><button class="btn p" id="py-go" ${isOpen() && f ? '' : 'disabled'}>${ic('i-check')}Завершити точку</button></div>`;
+  const showDebt = () => {
+    const el = $('#py-debt'); if (!el) return;
+    const v = r2(String($('#py-a').value).replace(/\s/g, '').replace(',', '.'));
+    payDraft.amount = v;
+    el.innerHTML = v < d - 0.004 ? `<div class="note" style="margin-top:8px">Борг клієнта: <b>${money(d - v)}</b></div>` : v > d + 0.004 ? `<div class="alert" style="margin-top:8px">Більше, ніж до сплати, на ${money(v - d)}</div>` : '';
+  };
+  const ai = $('#py-a'); if (ai) { ai.oninput = showDebt; showDebt(); }
+  $('#py-c').oninput = e => { payDraft.comment = e.target.value; };
+  $$('[data-f]').forEach(b => b.onclick = () => { payDraft.form = b.dataset.f; if (payDraft.form === 'cash' && !payDraft.amount) payDraft.amount = d; viewPay(); });
+  $('#py-qr').onclick = () => openScanner({ title: 'QR оплати', hint: 'QR зберігається як є — формат ще розбираємо', keepOpen: false,
+    onCode: c => { push('qr', { pid: p.pid, raw: c }); return { ok: true, text: 'QR збережено' }; } });
+  $('#py-go').onclick = () => {
+    const form = payDraft.form;
+    if (form === 'cash' && !(payDraft.amount >= 0)) { toast('Вкажіть суму', true); return; }
+    push('pay', { pid: p.pid, form, amount: form === 'cash' ? payDraft.amount : null, comment: payDraft.comment.trim() });
+    if (!p.done) push('done', { pid: p.pid });
+    payDraft = null;
+    const nx = S().points.find(x => !x.done);
+    toast('Точку завершено'); go(nx ? 'trip' : 'sum');
+  };
+}
+
+function viewSum() {
+  const s = S(), sm = summary(), closed = s.trip.status !== 'open';
+  const rets = []; const debts = [];
+  for (const p of s.points) {
+    for (const l of p.lines || []) if (num(l.taken) < num(l.qty)) rets.push({ p, l });
+    const d = due(p), a = num(p.pay && p.pay.amount), f = p.pay && p.pay.form;
+    if ((f === 'cash' || f === 'none') && a < d - 0.004) debts.push({ p, v: d - a });
+  }
+  $('#view').innerHTML = `
+    <div class="card"><div class="row"><b>${sm.done} з ${sm.points} точок</b>${closed ? `<span class="tag ok">закрито ${hm(s.trip.closed_at)}</span>` : sm.done === sm.points ? '<span class="tag ok">усі завершено</span>' : ''}</div>
+      <div class="bar ${sm.done === sm.points ? 'ok' : ''}"><i style="width:${sm.points ? sm.done / sm.points * 100 : 0}%"></i></div></div>
+    <div class="card">
+      <div class="kv"><span>Готівка, ${sm.cash_clients} кл.</span><span class="big">${money(sm.cash)}</span></div>
+      <div class="kv"><span>Р/С, ${sm.bank_clients} кл.</span><span>${money(sm.bank)}</span></div>
+      <div class="kv"><span style="color:var(--wa)">Борг, ${sm.debt_clients} кл.</span><span style="color:var(--wa)">${money(sm.debt)}</span></div>
+      <div class="kv mu sm"><span>За листом ${money(sm.total)} − повернення ${money(sm.returns)}</span><span>= ${money(sm.due)}</span></div>
+    </div>
+    ${Math.abs(sm.due - sm.cash - sm.bank - sm.debt) > 0.01 ? `<div class="alert">Розбіжність: ${money(sm.due - sm.cash - sm.bank - sm.debt)} грн. Перевірте оплати (готівки більше, ніж до сплати?).</div>` : ''}
+    <div class="h2"><span>Повернення на склад</span><span class="mu sm">${rets.length} поз.</span></div>
+    <div class="card">${rets.length ? rets.map(({ p, l }) => `<div class="kv"><span>${esc(l.name)}<div class="mu xs">${esc(cname(p.client))}</div></span><b>${num(l.qty) - num(l.taken)} ${esc(l.unit || 'шт')}</b></div>`).join('') : '<span class="mu">Немає</span>'}</div>
+    <div class="h2"><span>Борги</span></div>
+    <div class="card">${debts.length ? debts.map(x => `<div class="kv"><span>${esc(cname(x.p.client))}${x.p.pay && x.p.pay.form === 'none' ? ' <span class="mu xs">— не платив</span>' : ''}</span><span>${money(x.v)}</span></div>`).join('') : '<span class="mu">Немає</span>'}</div>
+    <div class="card mu sm">Не відскановано місць: <b>${sm.unbound}</b> · QR збережено: <b>${sm.qr}</b></div>
+    <div class="grid2">${closed ? '<button class="btn s" id="sm-pick">Інший рейс</button>' : '<span></span>'}<button class="btn d" id="sm-restart">Тест заново</button></div>`;
+  $('#foot').innerHTML = closed ? tabs() : `<div class="act"><button class="btn p" id="sm-close" ${sm.done === sm.points ? '' : 'disabled'}>Закрити рейс</button></div>`;
+  const c = $('#sm-close'); if (c) c.onclick = async () => {
+    if (!await ask({ title: 'Закрити рейс?', text: `Готівка до здачі: <b>${money(sm.cash)}</b> грн. Після закриття змінити нічого не можна.`, ok: 'Закрити' })) return;
+    const r = push('close', {}); if (r.ok) { gpsStop(); toast('Рейс закрито'); render(); }
+  };
+  const pk = $('#sm-pick'); if (pk) pk.onclick = () => go('pick');
+  const rs = $('#sm-restart'); if (rs) rs.onclick = async () => {
+    if (!await ask({ title: 'Почати тест заново?', text: 'Буде відкрито новий рейс за цим листом: скани, кількість і оплати обнуляться. Закритий рейс залишиться в базі.', ok: 'Почати заново', danger: true })) return;
+    openTrip(s.trip.date, s.trip.no, true);
+  };
+  if (!closed) bindTabs();
+}
+
+// ─── старт ────────────────────────────────────────────────
+if (!S()) D.view = 'pick';
+render();
+if (S()) { sync(); if (isOpen()) gpsStart(); }
+</script>
+</body>
+</html>
