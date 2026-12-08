@@ -569,7 +569,7 @@ function drawMap() {
   const pts = S().points.filter(p => p.geo && p.geo.lat);
   if (mapObj) { mapObj.remove(); mapObj = null; }
   mapObj = L.map('map', { zoomControl: false, attributionControl: true });
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' }).addTo(mapObj);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles © Esri' }).addTo(mapObj);
   if (!pts.length) { mapObj.setView([49.99, 36.23], 11); return; }
   const ll = pts.map(p => [p.geo.lat, p.geo.lng]);
   pts.forEach(p => L.marker([p.geo.lat, p.geo.lng], { icon: L.divIcon({ className: '', html: `<div class="mk ${p.done ? 'done' : ''}">${p.ord}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
