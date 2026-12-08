@@ -261,7 +261,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm15';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm16';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -1996,10 +1996,39 @@ function renderPush() {
 }
 // ═══ Рейсы сегодня (PWA водителя, m15) ═════════════════════
 // Данные — события с телефонов водителей: отметки точек, оплаты, GPS раз в минуту.
-const LV = { date: new Date().toLocaleDateString('ru-RU'), sel: null, timer: null, map: null, layer: null, data: null, fitted: false };
+const LV = { date: new Date().toLocaleDateString('ru-RU'), mk: {}, sel: null, timer: null, map: null, layer: null, data: null, fitted: false };
 const LV_COL = { done: '#15803d', part: '#d97706', debt: '#d97706', undelivered: '#b42318', wait: '#9ca3af' };
 const dvName = s => String(s || '').replace(/\s*\(И\)\s*$/u, '');
 const money2 = v => num(v).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const LV_ST = () => ({ done: T('отдано', 'віддано'), part: T('отдано частично', 'віддано частково'), debt: T('отдано, долг', 'віддано, борг'), undelivered: T('не отдано', 'не віддано'), wait: T('ещё не был', 'ще не був') });
+const hhmm = s => s ? new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+function lvSums(p) {
+  const inv = (p.invoices || []).reduce((a, i) => a + num(i.sum), 0), ret = (p.returns || []).reduce((a, r) => a + num(r.sum), 0);
+  return { inv, ret, due: Math.round((inv - ret) * 100) / 100 };
+}
+function lvPay(p) {
+  if (!p.done_at) return '—';
+  const s = lvSums(p);
+  if (p.undelivered) return T('не отдано', 'не віддано');
+  if (p.pay === 'bank') return T('Р/С', 'Р/С');
+  if (p.pay === 'none') return `<span style="color:var(--wa)">${T('не платил', 'не платив')}</span>`;
+  if (p.pay === 'cash') return num(p.amount) < s.due - 0.004
+    ? `<span style="color:var(--wa)">${T('нал.', 'гот.')} ${money2(p.amount)} ${T('из', 'з')} ${money2(s.due)}</span>` : `${T('нал.', 'гот.')} ${money2(p.amount)}`;
+  return '—';
+}
+function lvCard(t, p) {
+  const s = lvSums(p);
+  return `<div style="min-width:260px;font:13px/1.4 'Golos Text',sans-serif">
+    <div style="color:var(--mu)">${esc(t.code)} · ${T('точка', 'точка')} ${p.ord} · ${esc(dvName(t.driver))}</div>
+    <b style="font-size:14px">${esc(dvName(p.client))}</b><div style="color:var(--mu)">${esc(p.addr || '')}</div>
+    <div style="margin-top:6px"><b style="color:${LV_COL[p.state]}">${LV_ST()[p.state]}</b>${p.done_at ? ' · ' + hhmm(p.done_at) : ''}</div>
+    <div>${T('Сумма', 'Сума')}: <b>${money2(s.inv)}</b>${s.ret ? ` · ${T('к оплате', 'до сплати')} ${money2(s.due)}` : ''}</div>
+    <div>${T('Оплата', 'Оплата')}: ${lvPay(p)}</div>
+    <div>${T('Места', 'Місця')}: ${p.bound} ${T('из', 'з')} ${p.places} ${T('отсканировано', 'відскановано')}</div>
+    ${(p.returns || []).length ? `<div>${T('Возврат', 'Повернення')}: ${(p.returns).map(r => esc(r.name) + ' × ' + num(r.qty)).join(', ')} (${money2(s.ret)})</div>` : ''}
+    ${p.comment ? `<div style="color:var(--mu)">«${esc(p.comment)}»</div>` : ''}
+    <div style="color:var(--mu);font-size:12px;margin-top:4px">${(p.invoices || []).map(i => esc(i.inv) + ' · ' + money2(i.sum)).join('<br>')}</div></div>`;
+}
 const minsAgo = (at, now) => at ? Math.max(0, Math.round((new Date(now) - new Date(at)) / 60000)) : null;
 function lvAlerts(t, now, isToday) {
   const a = [];
@@ -2044,7 +2073,8 @@ async function lvLoad() {
         <div><div class="mapbox"><div id="lvmap" style="height:560px"></div></div>
           <div class="geo-line"><span>${Object.entries({ done: T('отдано', 'віддано'), part: T('частично / долг', 'частково / борг'), undelivered: T('не отдано', 'не віддано'), wait: T('ещё нет', 'ще ні') })
             .map(([k, v]) => `<span class="nw"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${LV_COL[k]};margin-right:4px"></span>${v}</span>`).join(' &nbsp; ')}</span>
-            <span class="mu" id="lv-at"></span></div></div></div>`;
+            <span class="mu" id="lv-at"></span></div></div></div>
+      <div id="lv-pts" class="mt"></div>`;
     $('#lv-list').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; LV.sel = LV.sel === Number(b.dataset.lv) ? null : Number(b.dataset.lv); LV.fitted = false; lvDraw(); };
   }
   $('#lv-kpi').innerHTML = `<div><b>${tr.length}</b>${T('рейсов', 'рейсів')}</div><div class="${S.done === S.pts ? 'ok' : ''}"><b>${S.done} / ${S.pts}</b>${T('точек отдано', 'точок віддано')}</div>
@@ -2071,16 +2101,18 @@ function lvDraw() {
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles © Esri' }).addTo(LV.map);
     LV.layer = L.layerGroup().addTo(LV.map);
   }
-  LV.layer.clearLayers();
+  LV.layer.clearLayers(); LV.mk = {};
   const fit = [];
   for (const t of d.trips) {
     const on = LV.sel === null || LV.sel === t.id, op = on ? 1 : .25;
     if (LV.sel === t.id && t.track.length > 1) L.polyline(t.track, { color: '#2563eb', weight: 3, opacity: .7 }).addTo(LV.layer);
     for (const p of t.points) {
       if (p.lat === null || p.lat === undefined) continue;
-      L.circleMarker([p.lat, p.lng], { radius: on ? 7 : 5, color: '#fff', weight: 1.5, fillColor: LV_COL[p.state] || '#9ca3af', fillOpacity: op, opacity: op })
-        .bindTooltip(`${esc(t.code)} · ${p.ord}. ${esc(dvName(p.client))}${p.done_at ? ' · ' + new Date(p.done_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}`)
-        .addTo(LV.layer);
+      const mk = L.marker([p.lat, p.lng], { opacity: op, zIndexOffset: on ? 500 : 0, icon: L.divIcon({ className: '', iconSize: [24, 24], iconAnchor: [12, 12],
+          html: `<div style="width:24px;height:24px;border-radius:50%;background:${LV_COL[p.state] || '#9ca3af'};color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);display:grid;place-items:center;font:700 11px 'Golos Text',sans-serif">${p.ord}</div>` }) })
+        .bindTooltip(`${esc(t.code)} · ${p.ord}. ${esc(dvName(p.client))} — ${LV_ST()[p.state]}${p.done_at ? ' ' + hhmm(p.done_at) : ''}`)
+        .bindPopup(lvCard(t, p), { maxWidth: 340 }).addTo(LV.layer);
+      LV.mk[t.id + ':' + p.pid] = mk;
       if (on) fit.push([p.lat, p.lng]);
     }
     if (t.gps) {
@@ -2093,6 +2125,27 @@ function lvDraw() {
     }
   }
   if (!LV.fitted && fit.length) { LV.map.fitBounds(fit, { padding: [30, 30], maxZoom: 15 }); LV.fitted = true; }
+  lvTable();
+}
+function lvTable() {
+  const box = $('#lv-pts'); if (!box) return;
+  const t = LV.data.trips.find(x => x.id === LV.sel);
+  if (!t) { box.innerHTML = `<div class="mu small">${T('Нажмите на рейс слева — здесь появятся все его точки по порядку. На точку на карте тоже можно нажать.', 'Натисніть на рейс зліва — тут зʼявляться всі його точки по порядку. На точку на карті теж можна натиснути.')}</div>`; return; }
+  box.innerHTML = `<h3 style="margin:0 0 8px">${esc(t.code)} · ${esc(dvName(t.driver))} · ${t.sum.done} ${T('из', 'з')} ${t.sum.points} ${T('точек', 'точок')}</h3>
+    <div class="tw"><table><thead><tr><th>№</th><th>${T('Клиент', 'Клієнт')}</th><th class="nw">${T('Сумма', 'Сума')}</th><th>${T('Статус', 'Статус')}</th><th>${T('Время', 'Час')}</th><th>${T('Оплата', 'Оплата')}</th><th>${T('Места', 'Місця')}</th><th>${T('Возврат', 'Повернення')}</th><th>${T('Комментарий', 'Коментар')}</th></tr></thead><tbody>
+    ${t.points.map(p => { const s = lvSums(p); return `<tr data-pt="${p.pid}" style="cursor:pointer">
+      <td><span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${LV_COL[p.state]};color:#fff;font-weight:700;font-size:11px">${p.ord}</span></td>
+      <td><b>${esc(dvName(p.client))}</b><div class="mu small">${esc(p.addr || '')}</div></td>
+      <td class="nw">${money2(s.inv)}</td><td style="color:${LV_COL[p.state]};font-weight:600">${LV_ST()[p.state]}</td>
+      <td class="nw">${hhmm(p.done_at) || '—'}</td><td class="nw">${lvPay(p)}</td>
+      <td class="nw">${p.bound} / ${p.places}</td>
+      <td>${(p.returns || []).length ? (p.returns.map(r => esc(r.name) + ' × ' + num(r.qty)).join('<br>') + `<div class="mu small">${money2(s.ret)}</div>`) : '—'}</td>
+      <td class="small">${esc(p.comment || '')}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+  box.querySelectorAll('[data-pt]').forEach(r => r.onclick = () => {
+    const m = LV.mk[t.id + ':' + r.dataset.pt]; if (!m) return;
+    LV.map.setView(m.getLatLng(), Math.max(LV.map.getZoom(), 14)); m.openPopup(); $('#lvmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 }
 
 // ═══ Закрытие рейсов: сверка кассы и возврата → файл для 1С ═══
