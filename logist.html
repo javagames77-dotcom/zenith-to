@@ -1996,7 +1996,7 @@ function renderPush() {
 }
 // ═══ Рейсы сегодня (PWA водителя, m15) ═════════════════════
 // Данные — события с телефонов водителей: отметки точек, оплаты, GPS раз в минуту.
-const LV = { date: '', sel: null, timer: null, map: null, layer: null, data: null, fitted: false };
+const LV = { date: new Date().toLocaleDateString('ru-RU'), sel: null, timer: null, map: null, layer: null, data: null, fitted: false };
 const LV_COL = { done: '#15803d', part: '#d97706', debt: '#d97706', undelivered: '#b42318', wait: '#9ca3af' };
 const dvName = s => String(s || '').replace(/\s*\(И\)\s*$/u, '');
 const money2 = v => num(v).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
