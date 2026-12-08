@@ -1,7 +1,7 @@
 // Зеніт-Авто.облік — Водій: офлайн-оболонка PWA.
 // Сторінка — спершу з мережі (щоб оновлення приходили одразу), без звʼязку — з кешу.
 // Бібліотеки й шрифти з CDN — з кешу. Запити до сервера (webhook) і тайли карти не кешуються.
-const CACHE = 'zm-driver-v2';
+const CACHE = 'zm-driver-m16';
 const SHELL = ['driver.html', 'driver.webmanifest', 'driver-icon-192.png', 'driver-icon-512.png'];
 const CDN = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
              'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'];
