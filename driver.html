@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Водій">
+<link rel="manifest" href="driver.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="driver-icon-192.png">
+<link rel="apple-touch-icon" href="driver-icon-192.png">
 <title>Зеніт-Авто.облік — Водій</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -478,7 +482,8 @@ function viewLogin() {
     <label class="lb">Логін</label><input class="fld" id="l-u" autocomplete="username" autocapitalize="none">
     <label class="lb">Пароль</label><input class="fld" id="l-p" type="password" autocomplete="current-password">
     <div class="mu sm" style="margin:10px 2px">Той самий логін, що в помічнику логіста.</div>
-    <button class="btn p" id="l-go">Увійти</button><div id="l-er" class="alert" hidden style="margin-top:10px"></div></div>`;
+    <button class="btn p" id="l-go">Увійти</button><div id="l-er" class="alert" hidden style="margin-top:10px"></div></div>${installCard()}`;
+  bindInstall();
   const go_ = async () => {
     const er = $('#l-er'); er.hidden = true;
     try {
@@ -503,7 +508,7 @@ async function viewPick() {
   catch (e) { $('#view').innerHTML = `<div class="alert">${esc(e.message)}</div>${S() ? '<button class="btn s" id="pk-back">Повернутися до рейсу</button>' : ''}`; const b = $('#pk-back'); if (b) b.onclick = () => go('trip'); return; }
   if (D.view !== 'pick') return;
   const cur = S() && S().trip;
-  $('#view').innerHTML = `
+  $('#view').innerHTML = `${installCard()}
     <div class="note">Тестова програма: оберіть маршрутний лист — водій береться з листа. У робочій програмі рейс приходитиме водію сам.<br><b>Склад накладних — заглушка</b> (артикули «ЗГ-…»), поки 1С його не вивантажує.</div>
     <div class="dates">${(d.dates || []).map(x => `<button class="chipbtn ${x === d.date ? 'on' : ''}" data-d="${x}">${x.slice(0, 5)}</button>`).join('')}</div>
     ${!d.sheets.length ? '<div class="empty">На цю дату листів немає. Їх завантажує логіст у помічнику.</div>' : ''}
@@ -513,6 +518,7 @@ async function viewPick() {
        <div class="mu sm">МЛ ${esc(s.no)} · ${s.points} точ. · ${s.rows} накл. · ${money(s.total)} грн${s.has_places ? '' : ' · місць нема в листі'}</div>
        ${cur && cur.no === s.no && cur.date === d.date ? '<div class="tag or" style="margin-top:6px">зараз відкрито тут</div>' : ''}
      </button>`).join('')}`;
+  bindInstall();
   $$('[data-d]').forEach(b => b.onclick = () => { D.pick = { date: b.dataset.d }; persist(); viewPick(); });
   $$('[data-no]').forEach(b => b.onclick = () => { D.pick = { date: d.date }; openTrip(d.date, b.dataset.no); });
 }
@@ -701,6 +707,26 @@ function viewSum() {
     openTrip(s.trip.date, s.trip.no, true);
   };
   if (!closed) bindTabs();
+}
+
+// ─── PWA: офлайн-оболонка й встановлення на екран ─────────
+let installEv = null;
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  try { navigator.serviceWorker.register('driver-sw.js', { scope: './driver' }).catch(() => {}); } catch (_) {}
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; render(); });
+addEventListener('appinstalled', () => { installEv = null; toast('Застосунок встановлено'); render(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installCard() {
+  if (standalone()) return '';
+  if (installEv) return '<button class="btn s" id="pwa-inst" style="margin-bottom:10px">Встановити застосунок на телефон</button>';
+  if (isIOS()) return '<div class="note mu" style="background:var(--chip)">Щоб встановити на iPhone: «Поділитися» → «На екран „Додому“».</div>';
+  return '';
+}
+function bindInstall() {
+  const b = $('#pwa-inst'); if (!b) return;
+  b.onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (_) {} installEv = null; render(); };
 }
 
 // ─── старт ────────────────────────────────────────────────
