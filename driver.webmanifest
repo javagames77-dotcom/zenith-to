@@ -1,0 +1,16 @@
+{
+  "name": "Зеніт-Авто.облік — Водій",
+  "short_name": "Водій",
+  "description": "Рейс водія: точки, скан наклейок, повернення, оплати",
+  "lang": "uk",
+  "start_url": "./driver.html",
+  "scope": "./driver",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f7f8",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "driver-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "driver-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
