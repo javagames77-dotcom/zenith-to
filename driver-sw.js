@@ -1,7 +1,7 @@
 // Зеніт-Авто.облік — Водій: офлайн-оболонка PWA.
 // Сторінка — спершу з мережі (щоб оновлення приходили одразу), без звʼязку — з кешу.
 // Бібліотеки й шрифти з CDN — з кешу. Запити до сервера (webhook) і тайли карти не кешуються.
-const CACHE = 'zm-driver-v1';
+const CACHE = 'zm-driver-v2';
 const SHELL = ['driver.html', 'driver.webmanifest', 'driver-icon-192.png', 'driver-icon-512.png'];
 const CDN = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
              'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'];
@@ -18,7 +18,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;                                         // API — завжди мережа
-  if (/\/webhook\//.test(u.pathname) || /basemaps\.cartocdn\.com|router\.project-osrm\.org/.test(u.host)) return;
+  if (/\/webhook\//.test(u.pathname) || /basemaps\.cartocdn\.com|arcgisonline\.com|router\.project-osrm\.org/.test(u.host)) return;
   if (u.origin === location.origin) {                                     // сторінка й іконки: мережа → кеш
     e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
       .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('driver.html'))));
