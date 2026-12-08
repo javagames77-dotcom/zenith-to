@@ -177,6 +177,7 @@ tr.day td { background: var(--chip); font-weight: 700; font-size: 12.5px; paddin
 .sh .t b { display: block; font-size: 13.5px; }
 .sh .t span { display: block; color: var(--mu); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh .t b .pill, .sh .t b .mu { display: inline-block; vertical-align: 1px; }
+.sh .t .btn { display: inline-flex; color: var(--tx); }
 .mapbox { position: relative; border: 1px solid var(--bd); border-radius: 14px; overflow: hidden; background: var(--sf); }
 #map { height: 560px; }
 .map-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 500; background: var(--tx); color: var(--bg); border-radius: 10px; padding: 7px 12px; font-weight: 600; display: none; gap: 10px; align-items: center; }
@@ -261,7 +262,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm16';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm17';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -2073,9 +2074,9 @@ async function lvLoad() {
         <div><div class="mapbox"><div id="lvmap" style="height:560px"></div></div>
           <div class="geo-line"><span>${Object.entries({ done: T('отдано', 'віддано'), part: T('частично / долг', 'частково / борг'), undelivered: T('не отдано', 'не віддано'), wait: T('ещё нет', 'ще ні') })
             .map(([k, v]) => `<span class="nw"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${LV_COL[k]};margin-right:4px"></span>${v}</span>`).join(' &nbsp; ')}</span>
-            <span class="mu" id="lv-at"></span></div></div></div>
-      <div id="lv-pts" class="mt"></div>`;
-    $('#lv-list').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; LV.sel = LV.sel === Number(b.dataset.lv) ? null : Number(b.dataset.lv); LV.fitted = false; lvDraw(); };
+            <span class="mu" id="lv-at"></span></div></div></div>`;
+    $('#lv-list').onclick = e => { const mb = e.target.closest('[data-more]'); if (mb) { e.stopPropagation(); lvDialog(Number(mb.dataset.more)); return; }
+      const b = e.target.closest('[data-lv]'); if (!b) return; LV.sel = LV.sel === Number(b.dataset.lv) ? null : Number(b.dataset.lv); LV.fitted = false; lvDraw(); };
   }
   $('#lv-kpi').innerHTML = `<div><b>${tr.length}</b>${T('рейсов', 'рейсів')}</div><div class="${S.done === S.pts ? 'ok' : ''}"><b>${S.done} / ${S.pts}</b>${T('точек отдано', 'точок віддано')}</div>
     <div><b>${money(S.cash)}</b>${T('наличные, грн', 'готівка, грн')}</div><div class="wa"><b>${money(S.ret)}</b>${T('возвраты, грн', 'повернення, грн')}</div>
@@ -2095,7 +2096,8 @@ function lvDraw() {
       <span>${t.last_point ? T('последняя точка: ', 'остання точка: ') + t.last_point.ord + '. ' + esc(dvName(t.last_point.client)) + ' · ' + new Date(t.last_point.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
         : m === null ? T('отметок ещё нет', 'відміток ще немає') : T('последняя отметка ', 'остання відмітка ') + (m < 1 ? T('только что', 'щойно') : m + T(' мин назад', ' хв тому'))}</span>
       ${t.status === 'open' && (!t.gps_last || !t.gps_last.ok) ? `<span style="font-size:11px">${t.gps_last ? T('GPS недостоверный', 'GPS недостовірний') : T('GPS нет', 'GPS немає')}</span>` : ''}
-      ${t._al.map(x => `<span style="color:var(--er);white-space:normal">${esc(x)}</span>`).join('')}</span></button>`; }).join('');
+      ${t._al.map(x => `<span style="color:var(--er);white-space:normal">${esc(x)}</span>`).join('')}
+      <span style="margin-top:6px"><span class="btn sm" data-more="${t.id}" role="button">${T('Подробнее', 'Детальніше')}</span></span></span></button>`; }).join('');
   if (!LV.map) {
     LV.map = L.map('lvmap').setView([49.99, 36.23], 11);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles © Esri' }).addTo(LV.map);
@@ -2125,13 +2127,20 @@ function lvDraw() {
     }
   }
   if (!LV.fitted && fit.length) { LV.map.fitBounds(fit, { padding: [30, 30], maxZoom: 15 }); LV.fitted = true; }
-  lvTable();
 }
-function lvTable() {
-  const box = $('#lv-pts'); if (!box) return;
-  const t = LV.data.trips.find(x => x.id === LV.sel);
-  if (!t) { box.innerHTML = `<div class="mu small">${T('Нажмите на рейс слева — здесь появятся все его точки по порядку. На точку на карте тоже можно нажать.', 'Натисніть на рейс зліва — тут зʼявляться всі його точки по порядку. На точку на карті теж можна натиснути.')}</div>`; return; }
-  box.innerHTML = `<h3 style="margin:0 0 8px">${esc(t.code)} · ${esc(dvName(t.driver))} · ${t.sum.done} ${T('из', 'з')} ${t.sum.points} ${T('точек', 'точок')}</h3>
+// «Подробнее»: диалог со всеми точками рейса
+function lvDialog(id) {
+  const t = LV.data.trips.find(x => x.id === id); if (!t) return;
+  const ov = document.createElement('div'); ov.className = 'xov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  const lp = t.last_point;
+  ov.innerHTML = `<div class="card xbox" style="max-width:1180px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <div><h2 style="margin:0;font-size:19px">${esc(t.code || t.no)} · ${esc(dvName(t.driver))}</h2>
+        <div class="mu small">${T('МЛ', 'МЛ')} ${esc(t.no)} · ${esc(t.car || '')} · ${t.status === 'closed' ? T('закрыт ', 'закрито ') + hhmm(t.closed_at) : T('в пути', 'в дорозі')}${t.mode === 'test' ? ' · тест' : ''}</div></div>
+      <button class="btn" type="button" data-x>${T('Закрыть', 'Закрити')}</button></div>
+    <div class="kpi" style="margin:0"><div><b>${t.sum.done} / ${t.sum.points}</b>${T('точек отдано', 'точок віддано')}</div><div><b>${money2(t.sum.cash)}</b>${T('наличные', 'готівка')}</div>
+      <div><b>${money2(t.sum.bank)}</b>${T('Р/С', 'Р/С')}</div><div class="wa"><b>${money2(t.sum.returns)}</b>${T('возвраты', 'повернення')}</div><div class="wa"><b>${money2(t.sum.debt)}</b>${T('долги', 'борги')}</div>
+      <div><b style="font-size:15px;line-height:1.35">${lp ? lp.ord + '. ' + esc(dvName(lp.client)) + ' · ' + hhmm(lp.at) : '—'}</b>${T('последняя точка', 'остання точка')}</div></div>
     <div class="tw"><table><thead><tr><th>№</th><th>${T('Клиент', 'Клієнт')}</th><th class="nw">${T('Сумма', 'Сума')}</th><th>${T('Статус', 'Статус')}</th><th>${T('Время', 'Час')}</th><th>${T('Оплата', 'Оплата')}</th><th>${T('Места', 'Місця')}</th><th>${T('Возврат', 'Повернення')}</th><th>${T('Комментарий', 'Коментар')}</th></tr></thead><tbody>
     ${t.points.map(p => { const s = lvSums(p); return `<tr data-pt="${p.pid}" style="cursor:pointer">
       <td><span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${LV_COL[p.state]};color:#fff;font-weight:700;font-size:11px">${p.ord}</span></td>
@@ -2141,11 +2150,18 @@ function lvTable() {
       <td class="nw">${p.bound} / ${p.places}</td>
       <td>${(p.returns || []).length ? (p.returns.map(r => esc(r.name) + ' × ' + num(r.qty)).join('<br>') + `<div class="mu small">${money2(s.ret)}</div>`) : '—'}</td>
       <td class="small">${esc(p.comment || '')}</td></tr>`; }).join('')}
-    </tbody></table></div>`;
-  box.querySelectorAll('[data-pt]').forEach(r => r.onclick = () => {
-    const m = LV.mk[t.id + ':' + r.dataset.pt]; if (!m) return;
+    </tbody></table></div>
+    <div class="mu small">${T('Нажмите на строку — точка откроется на карте.', 'Натисніть на рядок — точка відкриється на карті.')}</div></div>`;
+  const close = () => { document.removeEventListener('keydown', onKey); ov.remove(); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) close(); };
+  ov.querySelectorAll('[data-pt]').forEach(r => r.onclick = () => {
+    close(); LV.sel = t.id; LV.fitted = true; lvDraw();
+    const m = LV.mk[t.id + ':' + r.dataset.pt]; if (!m) { toast(T('У этой точки нет координат', 'У цієї точки немає координат')); return; }
     LV.map.setView(m.getLatLng(), Math.max(LV.map.getZoom(), 14)); m.openPopup(); $('#lvmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
+  document.body.appendChild(ov);
 }
 
 // ═══ Закрытие рейсов: сверка кассы и возврата → файл для 1С ═══
