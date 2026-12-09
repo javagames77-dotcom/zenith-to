@@ -262,7 +262,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm18';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm19';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -707,7 +707,7 @@ function zoneStatus(s, r) {
     const g2 = R.geo[r.q2];
     if (!g2) return { cls: 'pend', text: T('ищу основной адрес…', 'шукаю основну адресу…') };
     if (!g2.nf) { const z = zoneStatus(s, { q: r.q2, n: r.n });
-      return { cls: 'fb', text: T('Адрес из примечания не найден на карте — зона по основному адресу: ', 'Адресу з примітки не знайдено на карті — зону за основною адресою: ') + String(z.text || '').replace(/^(Не та зона|Примерно|Приблизно|В своей зоне|У своїй зоні):?\s*/u, '') }; }
+      return { cls: 'fb', manual: true, text: T('Адрес из примечания не найден на карте — зона по основному адресу: ', 'Адресу з примітки не знайдено на карті — зону за основною адресою: ') + String(z.text || '').replace(/^(Не та зона|Примерно|Приблизно|В своей зоне|У своїй зоні):?\s*/u, '') }; }
   }
   // в примечании адрес, но без номера дома — искали по основному адресу: зону показываем, ошибку не ставим
   if (!g.nf && r.eff === 'note' && r.qsrc === 'main') {
@@ -811,7 +811,7 @@ function drawRows() {
       const geoInter = s.type === 'city' || !r.q ? '' : `<div class="geo-st ${!gp ? 'mu' : gp.nf ? 'wa' : 'ok'}">📍 ${esc(r.q.slice(3).split('|')[0])}: ${!gp ? T('ищу на карте…', 'шукаю на карті…') : gp.nf ? T('не найден на карте', 'не знайдено на карті')
         : gp.manual ? T('точка поставлена вручную', 'точку поставлено вручну') : gp.src === 'справочник' ? T('из справочника', 'з довідника') : esc(gp.label || '')}
         <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${gp && !gp.nf ? T('Поправить точку', 'Виправити точку') : T('Поставить на карте', 'Поставити на карті')}</button></div>`;
-      const geo = z.cls === 'none' ? geoInter : `<div class="geo-st ${{ ok: 'ok', okap: 'ok', bad: 'er', wa: 'wa', nf: 'mu', pend: 'mu', nz: 'mu', fb: 'mu' }[z.cls]}">● ${esc(z.text)}${z.cls === 'nf' || z.cls === 'wa' || z.cls === 'bad' || z.cls === 'okap' ? ` <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${T('Поставить на карте', 'Поставити на карті')}</button>` : ''}</div>`;
+      const geo = z.cls === 'none' ? geoInter : `<div class="geo-st ${{ ok: 'ok', okap: 'ok', bad: 'er', wa: 'wa', nf: 'mu', pend: 'mu', nz: 'mu', fb: 'mu' }[z.cls]}">● ${esc(z.text)}${z.cls === 'nf' || z.cls === 'wa' || z.cls === 'bad' || z.cls === 'okap' || z.manual ? ` <button class="btn sm" type="button" data-manual="${esc(s.no)}|${r.n}">${T('Поставить на карте', 'Поставити на карті')}</button>` : ''}</div>`;
       out.push(`<tr class="${hasErr ? 'er-row' : ''} click" data-pt="${esc(s.no)}|${r.n}"><td class="mu">${r.n}</td>
         <td><b>${esc(r.client)}</b><div class="mu small">${esc(r.manager)}${r.inv ? ' · ' + esc(r.inv) : ''}</div></td>
         <td>${addr}${geo}</td><td class="nw">${money(r.sum)}</td>
@@ -947,13 +947,14 @@ function focusPoint(pt) {
 function findRow(pt) { const [no, n] = pt.split('|'); const s = R.report.sheets.find(x => x.no === no); return s ? { s, r: s.rows.find(x => String(x.n) === n) } : {}; }
 // ── правка точки: перетащить → пересчёт сразу → Сохранить / Отмена ──
 function qTitle(q) { return q.startsWith('склад:') ? ((R.warehouses || {})[q.slice(6)] || {}).name || q : q.replace(/^нп:/, '').split('|')[0]; }
-function setManual(pt) { const { r } = findRow(pt); if (r && r.q) startEdit(r.q); }
-function startEdit(q) {
+function setManual(pt) { const { r } = findRow(pt); if (r && r.q) startEdit(r.q, r.q2); }
+function startEdit(q, near) {
   if (!map || !R) return;
   if (Edit) cancelEdit();
   const isWh = q.startsWith('склад:');
   const c = isWh ? whCoords(q.slice(6)) : (R.geo[q] && !R.geo[q].nf ? [R.geo[q].lat, R.geo[q].lng] : null);
-  const ll = c || [map.getCenter().lat, map.getCenter().lng];
+  const gn = near && R.geo[near] && !R.geo[near].nf ? R.geo[near] : null;     // адрес из примечания не найден — начинаем от основного
+  const ll = c || (gn ? [gn.lat, gn.lng] : [map.getCenter().lat, map.getCenter().lng]);
   Edit = { q, orig: R.geo[q] ? { ...R.geo[q] } : null, had: q in R.geo, ll, near: '', moved: false };
   map.closePopup();
   map.setView(ll, Math.max(map.getZoom(), 16));
