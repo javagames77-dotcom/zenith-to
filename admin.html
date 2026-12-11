@@ -113,6 +113,14 @@ tr.click:hover td { background: var(--chip); }
 .gal figure { margin: 0; background: var(--sf); border: 1px solid var(--bd); border-radius: 12px; overflow: hidden; cursor: zoom-in; }
 .gal figure.first { box-shadow: 0 0 0 2px var(--or); }
 .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--chip); }
+.gone { width: 100%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+  background: var(--chip); color: var(--mu); font-size: 12.5px; padding: 10px; }
+img.miss { visibility: hidden; }
+.arch-ok { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--ok); }
+.arch-ok span::before { content: '✓ '; }
+.archbar { display: flex; gap: 10px; align-items: flex-start; background: var(--ok-bg); color: var(--tx); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; font-size: 13px; }
+button[disabled].done-dis, input[disabled] + span { opacity: .55; }
+.tabs button[disabled] { opacity: .45; cursor: not-allowed; }
 .gal figcaption { padding: 7px 9px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
 .gal figcaption .fn { font-family: "PT Mono", ui-monospace, monospace; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kv { display: grid; grid-template-columns: 96px 1fr; gap: 6px 10px; font-size: 13px; }
@@ -389,7 +397,7 @@ const I18N_UK = {
   'События задания': 'Події завдання', 'Период': 'Період', 'Сотрудник': 'Працівник', 'Тип события': 'Тип події',
   'Сегодня': 'Сьогодні', 'Вчера': 'Учора', '7 дней': '7 днів', '30 дней': '30 днів', 'Всё время': 'Увесь час', 'Свой период': 'Свій період',
   'С даты': 'З дати', 'По дату': 'По дату', 'Все сотрудники': 'Усі працівники', 'Все события': 'Усі події',
-  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Исправить данные': 'Виправити дані', 'Удалить товар': 'Видалити товар', 'Название': 'Назва', 'Товар удалён': 'Товар видалено', 'Фото этого товара ещё загружаются — подождите минуту и повторите': 'Фото цього товару ще завантажуються — зачекайте хвилину й повторіть', 'Товар не найден — возможно, уже удалён': 'Товар не знайдено — можливо, вже видалено', 'Данные товара сохранены': 'Дані товару збережено', 'Код 1С и артикул не могут быть пустыми': 'Код 1С і артикул не можуть бути порожніми', 'Артикул и бренд менять нельзя: у товара уже есть фото, файлы названы по ним.': 'Артикул і бренд змінювати не можна: у товару вже є фото, файли названі за ними.', 'Повёрнуты фото': 'Повернуто фото', 'Книжные': 'Книжкові', 'Альбомные': 'Альбомні', 'Все фото уже альбомные': 'Усі фото вже альбомні', 'Все фото уже книжные': 'Усі фото вже книжкові', 'Ориентация фото': 'Орієнтація фото', 'Повернуть альбомные фото на 90° по часовой': 'Повернути альбомні фото на 90° за годинниковою', 'Повернуть книжные фото на 90° против часовой': 'Повернути книжкові фото на 90° проти годинникової', 'Сделать альбомными': 'Зробити альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
+  'Вход и выход': 'Вхід і вихід', 'Сделать фото альбомными': 'Зробити фото альбомними', 'Заменить фото сайтом': 'Замінити фото сайтом', 'Удалить из Cloudinary фото товаров, которые уже на сайте и забраны 1С; дальше показывать их с сайта': 'Видалити з Cloudinary фото товарів, які вже на сайті й забрані 1С; далі показувати їх із сайту', 'Место в Cloudinary освобождено, фото показываются с сайта': 'Місце в Cloudinary звільнено, фото показуються з сайту', 'фото с сайта': 'фото з сайту', 'Освобождает место в Cloudinary. Фото удаляются оттуда насовсем, а в админке и приложении дальше показываются с сайта (1024×683). Берутся только товары, у которых все фото «в 1С» уже на сайте и забраны 1С; у них удаляются все фото, включая этикетку.': 'Звільняє місце в Cloudinary. Фото видаляються звідти назавжди, а в адмінці й застосунку далі показуються з сайту (1024×683). Беруться лише товари, у яких усі фото «в 1С» уже на сайті й забрані 1С; у них видаляються всі фото, включно з етикеткою.', 'Понимаю: оригиналы, белый фон и засветка удаляются без возможности восстановления': 'Розумію: оригінали, білий фон і засвітка видаляються без можливості відновлення', 'Удалить из Cloudinary': 'Видалити з Cloudinary', 'Удалять нечего': 'Видаляти нічого', 'Считаю…': 'Рахую…', 'удаляется из Cloudinary': 'видаляється з Cloudinary', 'Файл удалён из хранилища': 'Файл видалено зі сховища', 'на сайт это фото не шло': 'на сайт це фото не йшло', 'оригинал удалён': 'оригінал видалено', 'место в Cloudinary освобождено': 'місце в Cloudinary звільнено', 'фото с сайта · 1024×683': 'фото з сайту · 1024×683', 'файл удалён из хранилища': 'файл видалено зі сховища', 'Фото на сайте ↗': 'Фото на сайті ↗', 'Не нужно: фото уже на сайте и в 1С': 'Не потрібно: фото вже на сайті й у 1С', 'Не нужно: остались только фото с сайта': 'Не потрібно: лишилися тільки фото з сайту', 'Фото заменены фото с сайта': 'Фото замінено фото з сайту', 'Всё уже на сайте и забрано 1С, место в Cloudinary освобождено. Поворот, белый фон, засветка и отправка на сайт для этих фото больше не нужны и выключены.': 'Усе вже на сайті й забрано 1С, місце в Cloudinary звільнено. Поворот, білий фон, засвітка й надсилання на сайт для цих фото більше не потрібні й вимкнені.', 'Исправить данные': 'Виправити дані', 'Удалить товар': 'Видалити товар', 'Название': 'Назва', 'Товар удалён': 'Товар видалено', 'Фото этого товара ещё загружаются — подождите минуту и повторите': 'Фото цього товару ще завантажуються — зачекайте хвилину й повторіть', 'Товар не найден — возможно, уже удалён': 'Товар не знайдено — можливо, вже видалено', 'Данные товара сохранены': 'Дані товару збережено', 'Код 1С и артикул не могут быть пустыми': 'Код 1С і артикул не можуть бути порожніми', 'Артикул и бренд менять нельзя: у товара уже есть фото, файлы названы по ним.': 'Артикул і бренд змінювати не можна: у товару вже є фото, файли названі за ними.', 'Повёрнуты фото': 'Повернуто фото', 'Книжные': 'Книжкові', 'Альбомные': 'Альбомні', 'Все фото уже альбомные': 'Усі фото вже альбомні', 'Все фото уже книжные': 'Усі фото вже книжкові', 'Ориентация фото': 'Орієнтація фото', 'Повернуть альбомные фото на 90° по часовой': 'Повернути альбомні фото на 90° за годинниковою', 'Повернуть книжные фото на 90° против часовой': 'Повернути книжкові фото на 90° проти годинникової', 'Сделать альбомными': 'Зробити альбомними', 'Книжных фото нет — все уже альбомные': 'Книжкових фото немає — усі вже альбомні', 'Это фото уже на сайте — там осталась старая версия': 'Це фото вже на сайті — там лишилася стара версія', 'Все книжные (вертикальные) фото этого задания повернуть на 90° против часовой, чтобы стали альбомными?\nОтдельное фото потом можно довернуть кнопкой «↻ Повернуть» в карточке товара.': 'Усі книжкові (вертикальні) фото цього завдання повернути на 90° проти годинникової, щоб стали альбомними?\nОкреме фото потім можна довернути кнопкою «↻ Повернути» в картці товару.', '↻ Повернуть': '↻ Повернути', 'Повернуть на 90° по часовой': 'Повернути на 90° за годинниковою', 'Все книжные фото задания повернуть на 90° против часовой': 'Усі книжкові фото завдання повернути на 90° проти годинникової', 'Товары': 'Товари', '× Все задания': '× Усі завдання',
   'Время': 'Час', 'Кто': 'Хто', 'Событие': 'Подія', 'Задание · товар': 'Завдання · товар', 'Подробности': 'Деталі',
   'Показать ещё': 'Показати ще', 'За этот период событий нет': 'За цей період подій немає',
   'Вход в приложение': 'Вхід у застосунок', 'Вход в админку': 'Вхід до адмінки', 'Неверный пароль': 'Неправильний пароль',
@@ -510,6 +518,15 @@ const I18N_RX = [
   [/^([\d.,]+) Мп$/, m => `${m[1]} Мп`],
   [/^Повернуто фото: (\d+)\. Из них уже на сайте: (\d+) — там старая версия$/, m => `Повернуто фото: ${m[1]}. З них уже на сайті: ${m[2]} — там стара версія`],
   [/^Повернуто фото: (\d+)$/, m => `Повернуто фото: ${m[1]}`],
+  [/^Удалится: (\d+) фото у товаров: (\d+), освободится ≈ (.+)$/, m => `Видалиться: ${m[1]} фото в товарів: ${m[2]}, звільниться ≈ ${m[3]}`],
+  [/^Уже заменены раньше: (\d+)$/, m => `Уже замінено раніше: ${m[1]}`],
+  [/^Сейчас удаляются: (\d+)$/, m => `Зараз видаляються: ${m[1]}`],
+  [/^Пропущено — (1С ещё не забрала фото|не все фото «в 1С» отправлены на сайт|фото удалено на сайте|фото ещё загружаются|идёт отправка на сайт|товар не отправлялся на сайт): (\d+)$/, m => `Пропущено — ${({ '1С ещё не забрала фото': '1С ще не забрала фото', 'не все фото «в 1С» отправлены на сайт': 'не всі фото «в 1С» надіслано на сайт', 'фото удалено на сайте': 'фото видалено на сайті', 'фото ещё загружаются': 'фото ще завантажуються', 'идёт отправка на сайт': 'триває надсилання на сайт', 'товар не отправлялся на сайт': 'товар не надсилався на сайт' })[m[1]]}: ${m[2]}`],
+  [/^Удаление запущено: (\d+) фото$/, m => `Видалення запущено: ${m[1]} фото`],
+  [/^Пропущено — уже в 1С, фото заменены фото с сайта: (\d+)$/, m => `Пропущено — уже в 1С, фото замінено фото з сайту: ${m[1]}`],
+  [/^Фото заменены фото с сайта · (.+)$/, m => `Фото замінено фото з сайту · ${m[1]}`],
+  [/^Часть фото заменена фото с сайта: (\d+) из (\d+)(.*)$/, m => `Частину фото замінено фото з сайту: ${m[1]} з ${m[2]}${m[3]}`],
+  [/^фото с сайта: (\d+) из (\d+)$/, m => `фото з сайту: ${m[1]} з ${m[2]}`],
   [/^Фото этого товара уже на сайте или отправляются \((\d+)\) — удалить нельзя\. Сначала их нужно удалить на сайте$/, m => `Фото цього товару вже на сайті або надсилаються (${m[1]}) — видалити не можна. Спершу їх треба видалити на сайті`],
   [/^Книжные · (\d+)$/, m => `Книжкові · ${m[1]}`],
   [/^Альбомные · (\d+)$/, m => `Альбомні · ${m[1]}`],
@@ -713,7 +730,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a27';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a28';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -774,15 +791,19 @@ async function loadRot() {
   try { setRot(await api('/photo/admin/photo-rot')); }
   catch (e) { toast('Повороты фото не загрузились: ' + e.message); }
 }
-const rotP = p => (p && p.photo_uid ? ROTU[p.photo_uid] : ROT[rotKey(p && p.file_url)]) || 0;
+// фото, удалённые из Cloudinary («Заменить фото сайтом»): id фото → { st, url (ссылка сайта или нет), at }
+const ARCH = {};
+const archOf = p => { const x = p && ARCH[p.photo_uid]; return x && x.st === 'done' ? x : null; };
+const archBusy = p => { const x = p && ARCH[p.photo_uid]; return !!(x && (x.st === 'queued' || x.st === 'sending')); };
+const rotP = p => archOf(p) ? 0 : (p && p.photo_uid ? ROTU[p.photo_uid] : ROT[rotKey(p && p.file_url)]) || 0;
 function cld(url, t, deg) {
   if (!url) return '';
   const d = deg === undefined ? (ROT[rotKey(url)] || 0) : deg, tr = [d ? 'a_' + d : '', t].filter(Boolean).join('/');
   return tr ? url.replace('/image/upload/', '/image/upload/' + tr + '/') : url;
 }
-const rotDims = p => (rotP(p) % 180) ? [p.height, p.width] : [p.width, p.height];
-const isPortrait = p => { const [w, h] = rotDims(p); return w && h && h > w; };
-const isLand = p => { const [w, h] = rotDims(p); return w && h && w >= h; };
+const rotDims = p => archOf(p) ? (archOf(p).url ? [1024, 683] : [0, 0]) : (rotP(p) % 180) ? [p.height, p.width] : [p.width, p.height];
+const isPortrait = p => { if (archOf(p) || archBusy(p)) return false; const [w, h] = rotDims(p); return w && h && h > w; };
+const isLand = p => { if (archOf(p) || archBusy(p)) return false; const [w, h] = rotDims(p); return w && h && w >= h; };
 const thumbUrl = (u, d) => cld(u, 'c_fill,w_120,h_120,q_auto,f_auto', d);
 const midUrl = (u, d) => cld(u, 'c_fill,w_420,h_420,q_auto,f_auto', d);
 const bigUrl = (u, d) => cld(u, 'c_limit,w_1800,h_1800,q_auto,f_auto', d);
@@ -1174,6 +1195,7 @@ async function loadTask(id) { const d = await api('/photo/task?task_id=' + id); 
 function orientSwitch(list, k) {
   const st = list.filter(p => p.status === 'stored' || !p.status);
   const nP = st.filter(isPortrait).length, nL = st.filter(isLand).length;
+  if (!nP && !nL) return '';
   return `<span class="tabs" style="margin:0;border:0" role="group" aria-label="Ориентация фото">`
     + `<button type="button" data-or="${k}-p" class="${nP && !nL ? 'on' : ''}" title="Повернуть альбомные фото на 90° по часовой">Книжные${nP && nL ? ' · ' + nP : ''}</button>`
     + `<button type="button" data-or="${k}-l" class="${nL && !nP ? 'on' : ''}" title="Повернуть книжные фото на 90° против часовой">Альбомные${nP && nL ? ' · ' + nL : ''}</button></span>`;
@@ -1199,6 +1221,7 @@ async function viewTask(id) {
   if (!taskCache[id]) loading();
   let d;
   try { d = await loadTask(id); } catch (e) { return showError(e, () => viewTask(id)); }
+  await loadSiteSend(id);   // какие фото уже с сайта — до отрисовки (переключатель ориентации, миниатюры)
   const t = d.task, items = d.items || [];
   // приёмка: кто и что проверил — отдельным запросом (в данных задания этого нет)
   let ver = {}, verLast = null;
@@ -1217,7 +1240,7 @@ async function viewTask(id) {
   view.innerHTML = `
     <div class="crumb"><a href="#tasks">← Задания</a></div>
     <div class="hd"><div><h1>${esc(t.title)}</h1><div class="sub">${esc(t.file_name || 'без файла')} · создано ${fmtDate(t.created_at)}${t.status === 'closed' ? ' <span class="pill ok">закрыто</span>' : ''}</div></div>
-      <div class="bar"><label class="mu" for="t-ph">Фотограф</label><select class="in" id="t-ph" aria-label="Фотограф задания"><option>${esc(t.photographer || '—')}</option></select><button class="btn pri" type="button" id="x-site">Отправить на сайт</button>${orientSwitch(items.flatMap(i => (i.photos || []).filter(p => p.file_url)), 't')}<button class="btn" type="button" id="x1c">Выгрузка в 1С</button><button class="btn" type="button" id="xls">Отчёт Excel</button>${Auth.isAdmin() ? `<a class="btn" href="#audit-${num(t.id)}">Журнал</a>` : ''}<button class="btn" type="button" id="t-close">${t.status === 'closed' ? 'Открыть снова' : 'Закрыть задание'}</button><button class="btn" type="button" id="refresh">Обновить</button></div></div>
+      <div class="bar"><label class="mu" for="t-ph">Фотограф</label><select class="in" id="t-ph" aria-label="Фотограф задания"><option>${esc(t.photographer || '—')}</option></select><button class="btn pri" type="button" id="x-site">Отправить на сайт</button><button class="btn" type="button" id="x-clean" title="Удалить из Cloudinary фото товаров, которые уже на сайте и забраны 1С; дальше показывать их с сайта">Заменить фото сайтом</button>${orientSwitch(items.flatMap(i => (i.photos || []).filter(p => p.file_url)), 't')}<button class="btn" type="button" id="x1c">Выгрузка в 1С</button><button class="btn" type="button" id="xls">Отчёт Excel</button>${Auth.isAdmin() ? `<a class="btn" href="#audit-${num(t.id)}">Журнал</a>` : ''}<button class="btn" type="button" id="t-close">${t.status === 'closed' ? 'Открыть снова' : 'Закрыть задание'}</button><button class="btn" type="button" id="refresh">Обновить</button></div></div>
     ${t.source === 'intake' ? `<div class="card intake-hd st-${ist[0]}"><div><b>Приёмка товара</b>${t.intake_brand ? ` · <span>бренд</span> <b data-noi18n>${esc(t.intake_brand)}</b>` : ''} ·
         ${t.finished_at ? `<span>передано завскладу ${fmtDate(t.finished_at)}</span>` : '<span>фотограф ещё снимает</span>'}
         <div class="ih-st">${ist[0] === 'ok' ? `<b>Данные для 1С проверены</b>${verLast ? ` · <span data-noi18n>${esc(verLast.verified_by || '')}</span>, ${fmtDate(verLast.verified_at)}` : ''}`
@@ -1253,7 +1276,7 @@ async function viewTask(id) {
     const list = shown = taskVisible(items);
     body.innerHTML = list.map(i => {
       const ph = (i.photos || []).filter(p => p.file_url);
-      const th = ph.slice(0, 5).map((p, k) => `<img src="${esc(thumbUrl(p.file_url, rotP(p)))}" alt="" loading="lazy" class="${k === 0 ? 'first' : ''}">`).join('');
+      const th = ph.filter(p => !(archOf(p) && !archOf(p).url)).slice(0, 5).map((p, k) => `<img src="${esc(archOf(p) ? archOf(p).url : thumbUrl(p.file_url, rotP(p)))}" alt="" loading="lazy" class="${k === 0 ? 'first' : ''}" onerror="this.classList.add('miss')">`).join('');
       return `<tr class="click" data-href="#item-${num(t.id)}-${num(i.id)}" tabindex="0">
         <td class="ck"><input type="checkbox" data-ck="${num(i.id)}"${picked.has(num(i.id)) ? ' checked' : ''} aria-label="Выбрать товар"></td>
         <td class="mu">${esc(i.row_no ?? '')}</td>
@@ -1261,7 +1284,7 @@ async function viewTask(id) {
         <td class="mono nw">${esc(i.cell) || '<span class="mu">—</span>'}</td>
         <td>${esc(i.name || '')}</td>
         <td class="nw">${ph.length ? `<span class="thumbs">${th}${ph.length > 5 ? '<em>+' + (ph.length - 5) + '</em>' : ''}</span>` : '<span class="mu">—</span>'}</td>
-        <td>${statusPill(i)} ${sitePill(id, i)}${itemFlags(i).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}${t.source === 'intake' ? (ver[num(i.id)] ? ' <span class="pill ok">проверено</span>' : ' <span class="pill wa">не проверено</span>') : ''}</td></tr>`;
+        <td>${statusPill(i)} ${sitePill(id, i)}${archPill(i)}${itemFlags(i).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}${t.source === 'intake' ? (ver[num(i.id)] ? ' <span class="pill ok">проверено</span>' : ' <span class="pill wa">не проверено</span>') : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="7" class="empty">Ничего не найдено</td></tr>';
     bindRowLinks();
     body.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const k = num(c.dataset.ck); c.checked ? picked.add(k) : picked.delete(k); drawBulk(); });
@@ -1310,6 +1333,7 @@ async function viewTask(id) {
   };
   $('#x1c').onclick = () => openExport(id).catch(e => toast(e.message));
   $('#x-site').onclick = () => openSiteSend(id, () => pollSite(), [...picked]);
+  $('#x-clean').onclick = () => openClean(id, [...picked], () => pollSite());
   bindOrient(items.flatMap(i => (i.photos || []).filter(p => p.file_url)), 't', () => { delete taskCache[id]; viewTask(id); });
   // статус отправки на сайт у товаров; пока что-то отправляется — обновляем каждые 5 секунд
   const pollSite = async () => {
@@ -1318,7 +1342,7 @@ async function viewTask(id) {
     const s = await loadSiteSend(id, true);
     if (location.hash !== '#task-' + num(id)) return;
     draw();
-    if (s && s.busy) pollSite._t = setTimeout(pollSite, 5000);
+    if (s && (s.busy || s.archBusy)) pollSite._t = setTimeout(pollSite, 5000);
   };
   pollSite();
   loadPhotographers().then(dd => {
@@ -1369,6 +1393,7 @@ const expSrcOrig = (u, d) => cld(u, `c_pad,w_${EXP_W},h_${EXP_H},b_white,q_90,f_
 window.addEventListener('hashchange', () => document.querySelectorAll('.xov').forEach(x => x.remove()));   // окно выгрузки не остаётся поверх другого экрана
 async function openExport(taskId) {
   const d = await loadTask(taskId), cfg = await loadExpCfg(taskId, true);
+  await loadSiteSend(taskId);
   let ver = {};
   if (d.task.source === 'intake') { try { ((await api('/photo/admin/intake?task_id=' + num(taskId))).items || []).forEach(i => { if (i.verified_at) ver[num(i.id)] = true; }); } catch (_) {} }
   const today = new Date(), ymdS = '' + today.getFullYear() + String(today.getMonth() + 1).padStart(2, '0') + String(today.getDate()).padStart(2, '0');
@@ -1390,11 +1415,12 @@ async function openExport(taskId) {
   $('#x-close').onclick = close; ov.onclick = e => { if (e.target === ov) close(); else if (e.target.closest('a[href^="#"]')) close(); };
   const plan = () => {
     const onlyV = d.task.source === 'intake' && $('#x-ver') && $('#x-ver').checked;
-    const out = [], skip = { code: 0, photo: 0, ver: 0 }, noCode = [];
+    const out = [], skip = { code: 0, photo: 0, ver: 0, arch: 0 }, noCode = [];
     (d.items || []).forEach(it => {
       if (onlyV && !ver[num(it.id)]) { skip.ver++; return; }
       const list = expList(it, cfg);
       if (!list.length) { skip.photo++; return; }
+      if (list.some(p => archOf(p) || archBusy(p))) { skip.arch++; return; }   // уже на сайте и в 1С, оригиналов больше нет
       if (!it.code_1c || isTmpCode(it.code_1c)) { skip.code++; noCode.push(it); return; }
       list.forEach((p, k) => out.push({ it, p, name: expName(it, k + 1) }));
     });
@@ -1405,7 +1431,8 @@ async function openExport(taskId) {
     $('#x-sum').innerHTML = `<b>Товаров: ${items}, фото: ${out.length}</b>`
       + (skip.code ? `<div>Пропущено без кода 1С: ${skip.code}</div><div class="xsk mu" style="font-size:12.5px"><span>В 1С нужен настоящий код, а не временный NEW-…. Впишите его:</span> ${noCode.map(it =>
           d.task.source === 'intake' ? `<a href="#intake-${num(taskId)}">${esc(it.article)}</a>` : `<a href="#item-${num(taskId)}-${num(it.id)}">${esc(it.article)}</a>`).join(', ')}</div>` : '') + (skip.photo ? `<div>Пропущено без фото: ${skip.photo}</div>` : '')
-      + (skip.ver ? `<div>Пропущено непроверенных: ${skip.ver}</div>` : '');
+      + (skip.ver ? `<div>Пропущено непроверенных: ${skip.ver}</div>` : '')
+      + (skip.arch ? `<div>Пропущено — уже в 1С, фото заменены фото с сайта: ${skip.arch}</div>` : '');
   };
   ov.querySelectorAll('input, select').forEach(el => el.addEventListener('change', sum));
   sum();
@@ -1464,9 +1491,14 @@ const siteSend = {};     // task_id → { t, busy, items: { item_id: { total, se
 async function loadSiteSend(taskId, force) {
   const c = siteSend[taskId];
   if (c && !force && Date.now() - c.t < 30000) return c;
-  try { const r = await api('/photo/admin/site-status?task_id=' + num(taskId)); siteSend[taskId] = { t: Date.now(), busy: !!r.busy, items: r.items || {} }; }
+  try { const r = await api('/photo/admin/site-status?task_id=' + num(taskId)); siteSend[taskId] = { t: Date.now(), busy: !!r.busy, archBusy: !!r.arch_busy, items: r.items || {} }; Object.assign(ARCH, r.arch || {}); }
   catch (_) { siteSend[taskId] = c || { t: Date.now(), busy: false, items: {} }; }   // воркфлоу 10 нет — просто без статусов
   return siteSend[taskId];
+}
+function archPill(it) {
+  const ph = (it.photos || []).filter(p => p.file_url), na = ph.filter(archOf).length;
+  if (ph.some(archBusy)) return ' <span class="pill bl">удаляется из Cloudinary</span>';
+  return na ? ` <span class="pill ok" title="Место в Cloudinary освобождено, фото показываются с сайта">${na === ph.length ? 'фото с сайта' : 'фото с сайта: ' + na + ' из ' + ph.length}</span>` : '';
 }
 function sitePill(taskId, it) {
   const s = siteSend[taskId] && siteSend[taskId].items[it.id];
@@ -1485,6 +1517,52 @@ function sitePhotoHtml(taskId, it, p) {
     : x.status === 'error' ? `<span class="pill er">ошибка отправки</span> <span class="mu">${esc(x.error || '')}</span>`
     : '<span class="pill bl">отправляется</span>';
   return `<span class="xsite"><span>${esc('на сайт № ' + num(x.idx))}</span> ${st}${x.url && x.status === 'sent' ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">открыть</a>` : ''}</span>`;
+}
+// ─── «Заменить фото сайтом»: удалить фото из Cloudinary насовсем, дальше показывать с сайта (воркфлоу 10) ───
+// Только товары, у которых ВСЕ фото «в 1С» на сайте и уже забраны 1С. Удаляются все фото товара (и этикетка).
+const CLEAN_WHY = {
+  not_synced: '1С ещё не забрала фото', not_sent: 'не все фото «в 1С» отправлены на сайт', site_deleted: 'фото удалено на сайте',
+  pending: 'фото ещё загружаются', sending: 'идёт отправка на сайт', not_on_site: 'товар не отправлялся на сайт',
+};
+const fmtGB = b => (num(b) / 1073741824 >= 0.1 ? (num(b) / 1073741824).toFixed(1).replace('.', ',') + ' ГБ' : Math.max(1, Math.round(num(b) / 1048576)) + ' МБ');
+async function openClean(taskId, picked, after) {
+  picked = (picked || []).map(num).filter(Boolean);
+  const ov = document.createElement('div'); ov.className = 'xov';
+  ov.innerHTML = `<div class="card xbox" role="dialog" aria-modal="true" aria-labelledby="c-ttl">
+    <div class="bar" style="justify-content:space-between"><h2 id="c-ttl" style="margin:0;font-size:18px">Заменить фото сайтом</h2><button class="btn sm" type="button" id="c-close">Закрыть</button></div>
+    <div class="mu" style="font-size:13px">Освобождает место в Cloudinary. Фото удаляются оттуда насовсем, а в админке и приложении дальше показываются с сайта (1024×683). Берутся только товары, у которых все фото «в 1С» уже на сайте и забраны 1С; у них удаляются все фото, включая этикетку.</div>
+    ${picked.length ? `<label class="bar"><input type="checkbox" id="c-sel" checked> <span>Только отмеченные товары</span> <span data-noi18n>(${picked.length})</span></label>` : ''}
+    <div class="note" id="c-sum"><div class="loading">Считаю…</div></div>
+    <label class="bar" id="c-agree-l" hidden style="align-items:flex-start;flex-wrap:nowrap;gap:8px"><input type="checkbox" id="c-agree" style="margin-top:3px;flex:none"> <span>Понимаю: оригиналы, белый фон и засветка удаляются без возможности восстановления</span></label>
+    <div class="bar"><button class="btn pri" type="button" id="c-go" disabled>Удалить из Cloudinary</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  $('#c-close').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
+  const body = dry => ({ task_id: num(taskId), item_ids: $('#c-sel') && $('#c-sel').checked ? picked : [], dry });
+  let plan = null;
+  const sum = async () => {
+    $('#c-go').disabled = true; $('#c-sum').innerHTML = '<div class="loading">Считаю…</div>';
+    try {
+      const r = await api('/photo/admin/cld-clean', { method: 'POST', body: body(true) }); plan = r.plan || {};
+      const why = {}; (plan.skipped || []).forEach(s => { (why[s.reason] = why[s.reason] || []).push(s); });
+      $('#c-sum').innerHTML = (num(plan.photos) ? `<b>Удалится: ${num(plan.photos)} фото у товаров: ${num(plan.items)}, освободится ≈ ${fmtGB(plan.bytes)}</b>` : '<b>Удалять нечего</b>')
+        + (num(plan.done) ? `<div>Уже заменены раньше: ${num(plan.done)}</div>` : '')
+        + (num(plan.busy) ? `<div>Сейчас удаляются: ${num(plan.busy)}</div>` : '')
+        + Object.keys(why).map(k => `<div>Пропущено — ${esc(CLEAN_WHY[k] || k)}: ${why[k].length} <span class="mono mu" data-noi18n style="font-size:12px">${esc(why[k].slice(0, 8).map(s => s.article).join(', '))}${why[k].length > 8 ? '…' : ''}</span></div>`).join('');
+      $('#c-agree-l').hidden = !num(plan.photos); $('#c-agree').checked = false;
+    } catch (e) { $('#c-sum').textContent = e.message; }
+  };
+  $('#c-agree').onchange = () => { $('#c-go').disabled = !($('#c-agree').checked && plan && num(plan.photos)); };
+  if ($('#c-sel')) $('#c-sel').onchange = sum;
+  $('#c-go').onclick = async () => {
+    $('#c-go').disabled = true;
+    try {
+      const r = await api('/photo/admin/cld-clean', { method: 'POST', body: body(false) });
+      toast(num(r.queued) ? 'Удаление запущено: ' + num(r.queued) + ' фото' : 'Удалять нечего');
+      close(); await loadSiteSend(taskId, true); if (after) after();
+    } catch (e) { toast(e.message, 6000); $('#c-go').disabled = false; }
+  };
+  sum();
 }
 async function openSiteSend(taskId, after, picked) {
   picked = (picked || []).map(num).filter(Boolean);
@@ -1548,6 +1626,8 @@ async function viewItem(taskId, itemId) {
   const n = photos.length;
   const cfg = await loadExpCfg(taskId);
   await loadSiteSend(taskId);
+  const nArch = photos.filter(archOf).length;
+  const archAt = photos.map(p => archOf(p) && archOf(p).at).filter(Boolean).sort().pop();
   const xl = expList(it, cfg), xpos = uid => xl.findIndex(p => p.photo_uid === uid);
   // соседи по тому же списку, что в задании (вкладка, поиск, порядок); если товара в нём нет — по всем товарам
   let nav = taskVisible(d.items || []);
@@ -1567,21 +1647,29 @@ async function viewItem(taskId, itemId) {
     <div class="split">
       <div class="card">
         <div class="bar" style="justify-content:space-between;margin-bottom:10px"><span class="bar"><b>Фото · ${n}</b>${n ? orientSwitch(photos, 'i') : ''}</span>
-          <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото"><button type="button" data-bg="orig" class="${bgMode === 'orig' ? 'on' : ''}">Оригинал</button><button type="button" data-bg="web" class="${bgMode === 'web' ? 'on' : ''}">Белый фон</button><button type="button" data-bg="light" class="${bgMode === 'light' ? 'on' : ''}">Засветка</button></span></div>
+          <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото">${[['orig', 'Оригинал'], ['web', 'Белый фон'], ['light', 'Засветка']].map(([k, l]) =>
+            `<button type="button" data-bg="${k}" class="${bgMode === k && !(n && nArch === n) ? 'on' : ''}"${n && nArch === n ? ' disabled title="Не нужно: остались только фото с сайта"' : ''}>${l}</button>`).join('')}</span></div>
         <div class="mu" style="margin:-4px 0 10px;font-size:12.5px">минимум ${MIN_PHOTOS}, максимум ${MAX_PHOTOS} · первое — этикетка коробки · белый фон и засветка делаются автоматически через несколько секунд после загрузки</div>
+        ${nArch ? `<div class="archbar"><b>✓</b><div><b>${nArch === n ? 'Фото заменены фото с сайта' : 'Часть фото заменена фото с сайта: ' + nArch + ' из ' + n}${archAt ? ' · ' + esc(fmtDate(archAt)) : ''}</b><br>
+          <span>Всё уже на сайте и забрано 1С, место в Cloudinary освобождено. Поворот, белый фон, засветка и отправка на сайт для этих фото больше не нужны и выключены.</span></div></div>` : ''}
         ${n ? `<div class="mu x1c-sum">${xl.length ? `<span>Для 1С: ${xl.length} фото, главное —</span> <span class="mono">${esc(expName(it, 1))}</span>` : '<span>Для 1С фото не выбраны</span>'}${cfg[String(it.id)] ? ' · <button type="button" class="btn sm" id="x-reset">Как по умолчанию</button>' : ''}</div>` : ''}
         ${n < MIN_PHOTOS ? `<div class="note">${n ? 'Снято ' + n + ' из минимум ' + MIN_PHOTOS : 'Фото ещё нет'}.</div>` : ''}
         ${n ? `<div class="gal">${photos.map((p, k) => `
           <figure class="${k === 0 ? 'first' : ''}" data-k="${k}" tabindex="0" role="button" aria-label="Открыть фото ${esc(p.file_name)}">
-            <img src="${esc(midUrl(pick(p.file_url), rotP(p)))}" alt="" loading="lazy" data-orig="${esc(midUrl(p.file_url, rotP(p)))}" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.closest('figure').querySelector('.noweb').hidden=false}">
+            ${archOf(p) ? (archOf(p).url ? `<img src="${esc(archOf(p).url)}" alt="" loading="lazy" onerror="this.classList.add('miss')">`
+              : '<div class="gone"><b>Файл удалён из хранилища</b><span>на сайт это фото не шло</span></div>')
+            : `<img src="${esc(midUrl(pick(p.file_url), rotP(p)))}" alt="" loading="lazy" data-orig="${esc(midUrl(p.file_url, rotP(p)))}" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig;this.closest('figure').querySelector('.noweb').hidden=false}">`}
             <figcaption><span class="fn" title="${esc(p.file_name)}">${esc(p.file_name)}</span>
-              <span class="mu">${rotDims(p)[0] || '—'}×${rotDims(p)[1] || '—'} · ${fmtMP(p.width, p.height)} · ${fmtMB(p.size_bytes)}</span>
-              ${lowRes(p) ? '<span><span class="pill wa">низкое разрешение</span></span>' : ''}
+              ${archOf(p) ? `<span class="mu">${archOf(p).url ? 'фото с сайта · 1024×683' : 'оригинал удалён'}</span>
+              <span class="arch-ok"><span>место в Cloudinary освобождено</span></span>`
+              : `<span class="mu">${rotDims(p)[0] || '—'}×${rotDims(p)[1] || '—'} · ${fmtMP(p.width, p.height)} · ${fmtMB(p.size_bytes)}</span>
+              ${lowRes(p) ? '<span><span class="pill wa">низкое разрешение</span></span>' : ''}${archBusy(p) ? '<span><span class="pill bl">удаляется из Cloudinary</span></span>' : ''}`}
               <span class="noweb" hidden><span class="pill">${bgMode === 'light' ? 'засветки нет' : 'белого фона нет'}</span></span>
-              <span><button type="button" class="btn sm" data-rot="${esc(p.photo_uid)}" title="Повернуть на 90° по часовой">↻ Повернуть</button></span>
+              <span>${archOf(p) || archBusy(p) ? '<button type="button" class="btn sm done-dis" disabled title="Не нужно: фото уже на сайте и в 1С">↻ Повернуть</button>'
+                : `<button type="button" class="btn sm" data-rot="${esc(p.photo_uid)}" title="Повернуть на 90° по часовой">↻ Повернуть</button>`}</span>
               ${sitePhotoHtml(taskId, it, p)}
-              ${p.status === 'stored' ? `<span class="x1c"><label><input type="checkbox" data-xin="${esc(p.photo_uid)}"${xpos(p.photo_uid) >= 0 ? ' checked' : ''}> <span>в 1С</span></label>
-                ${xpos(p.photo_uid) === 0 ? '<span class="pill ok">главное</span>' : xpos(p.photo_uid) > 0 ? `<button type="button" class="btn sm" data-xmain="${esc(p.photo_uid)}">Сделать главным</button>` : ''}</span>` : ''}</figcaption>
+              ${p.status === 'stored' ? `<span class="x1c"><label><input type="checkbox" data-xin="${esc(p.photo_uid)}"${xpos(p.photo_uid) >= 0 ? ' checked' : ''}${archOf(p) || archBusy(p) ? ' disabled title="Не нужно: фото уже на сайте и в 1С"' : ''}> <span>в 1С</span></label>
+                ${xpos(p.photo_uid) === 0 ? '<span class="pill ok">главное</span>' : xpos(p.photo_uid) > 0 ? (archOf(p) || archBusy(p) ? '<button type="button" class="btn sm done-dis" disabled>Сделать главным</button>' : `<button type="button" class="btn sm" data-xmain="${esc(p.photo_uid)}">Сделать главным</button>`) : ''}</span>` : ''}</figcaption>
           </figure>`).join('')}</div>` : '<div class="empty">Фотограф ещё не снял этот товар</div>'}
       </div>
       <div class="card">
@@ -1740,7 +1828,7 @@ function exportTaskXlsx(d) {
   const P = [['№ з/п', 'Код1С8', 'Артикул', 'Бренд', ...['№ фото', 'Имя файла', 'Оригинал', 'Белый фон', 'Засветка', 'Ширина', 'Высота', 'Размер, МБ', 'Снято'].map(I18N.t)]];
   items.forEach(it => stored(it).forEach(p => P.push([
     it.row_no == null ? '' : num(it.row_no), it.code_1c || '', it.article || '', it.brand || '', num(p.photo_index), p.file_name,
-    cld(p.file_url, '', rotP(p)), cld(webUrl(p.file_url), '', rotP(p)), cld(lightUrl(p.file_url), '', rotP(p)), num(rotDims(p)[0]) || '', num(rotDims(p)[1]) || '',
+    ...(archOf(p) ? [archOf(p).url || 'удалено из хранилища', archOf(p).url || '', archOf(p).url || ''] : [cld(p.file_url, '', rotP(p)), cld(webUrl(p.file_url), '', rotP(p)), cld(lightUrl(p.file_url), '', rotP(p))]), num(rotDims(p)[0]) || '', num(rotDims(p)[1]) || '',
     p.size_bytes ? Math.round(p.size_bytes / 10485.76) / 100 : '', p.shot_at ? new Date(p.shot_at).toLocaleString('ru-RU') : ''
   ])));
   const wp = XLSX.utils.aoa_to_sheet(P);
@@ -2053,7 +2141,7 @@ function auditEvent(e) {
     task_close: ['Задание закрыто', 'ok'], task_reopen: ['Задание открыто снова', 'wa'],
     label_read: ['Прочитана этикетка', ''],
     intake_start: ['Начата приёмка', 'bl'], intake_finish: ['Приёмка передана завскладу', 'ok'],
-    item_edit: ['Изменены данные товара', ''], item_delete: ['Товар удалён', 'er'], photo_rotate: ['Повёрнуты фото', ''], items_verify: ['Товары проверены', 'ok'], items_unverify: ['Снята отметка «проверено»', 'wa'],
+    item_edit: ['Изменены данные товара', ''], item_delete: ['Товар удалён', 'er'], cld_clean: ['Фото заменены фото с сайта', ''], photo_rotate: ['Повёрнуты фото', ''], items_verify: ['Товары проверены', 'ok'], items_unverify: ['Снята отметка «проверено»', 'wa'],
     item_done: ['Товар снят', 'ok'], item_absent: ['Нет на приёмке', 'er'], item_todo: ['Возвращён в работу', 'wa'],
     item_add: ['Новый товар с приёмки', 'bl'], photos: ['Получены фото', ''],
     link_create: ['Связка кода создана', 'bl'], link_update: ['Связка кода изменена', 'wa'], link_delete: ['Связка кода удалена', 'er'],
@@ -2522,6 +2610,12 @@ function closeLB() { $('#lb').classList.remove('on'); $('#lb-img').src = ''; if 
 function drawLB() {
   const p = lb.list[lb.k];
   const img = $('#lb-img');
+  const ar = archOf(p);
+  if (ar) {   // фото удалено из Cloudinary: показываем с сайта, ссылок на версии больше нет
+    img.onerror = null; img.dataset.fallback = '1'; img.src = ar.url || ''; img.alt = p.file_name;
+    $('#lb-cap').innerHTML = `<span class="mono">${esc(p.file_name)}</span><span>${ar.url ? 'фото с сайта · 1024×683' : 'файл удалён из хранилища'}</span><span>${lb.k + 1} / ${lb.list.length}</span>${ar.url ? `<a href="${esc(ar.url)}" target="_blank" rel="noopener">Фото на сайте ↗</a>` : ''}`;
+    return;
+  }
   img.onerror = () => { if (img.dataset.fallback !== '1') { img.dataset.fallback = '1'; img.src = bigUrl(p.file_url, rotP(p)); } };
   img.dataset.fallback = '';
   img.src = bigUrl(pick(p.file_url), rotP(p));
