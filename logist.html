@@ -195,6 +195,7 @@ td.iss { min-width: 260px; }
 .isx .ttl { font-weight: 600; }
 .isx .txt { color: var(--mu); font-size: 12.5px; }
 .isx.er .ttl { color: var(--er); }
+.isx.wn .ttl { color: var(--wa, #b45309); }
 .isx.inf .ttl { color: var(--mu); font-weight: 500; }
 .verd { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
 .verd .btn.sm.on-ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
@@ -262,7 +263,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm22';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm23';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -724,7 +725,8 @@ function zoneStatus(s, r) {
   if (zs.some(z => zkey(z) === zkey(s.code))) return { cls: exact ? 'ok' : 'okap', text: T('В своей зоне ', 'У своїй зоні ') + s.code + (exact ? '' : T(' (найдено до улицы)', ' (знайдено до вулиці)')) };
   if (exact && (!sat || !zz.kh || R.report.saturdayZonesConfirmed))
     return { cls: 'bad', text: T('Не та зона: ', 'Не та зона: ') + zs.join(', '), issue: { key: key + 'zone', kind: 'zone', sev: 'err', title: T('Не та зона', 'Не та зона'), text: T(`Адрес в зоне ${zs.join(', ')}, а лист ${s.code}`, `Адреса в зоні ${zs.join(', ')}, а лист ${s.code}`) + (g.manual ? T(' (точка поставлена вручную)', ' (точку поставлено вручну)') : '') } };
-  return { cls: 'wa', text: T('Примерно: ', 'Приблизно: ') + zs.join(', '), issue: { key: key + 'zone_approx', kind: 'zone_approx', sev: 'info', title: exact ? T('Другая зона (суббота, карта не подтверждена)', 'Інша зона (субота, карту не підтверджено)') : T('Зона примерно', 'Зона приблизно'), text: (exact ? T('Адрес', 'Адреса') : T('Улица', 'Вулиця')) + T(` в зоне ${zs.join(', ')}, а лист ${s.code}`, ` у зоні ${zs.join(', ')}, а лист ${s.code}`) } };
+  return { cls: 'wa', text: T('Примерно: ', 'Приблизно: ') + zs.join(', '), issue: { key: key + 'zone_approx', kind: 'zone_approx', sev: 'warn', title: exact ? T('Другая зона (суббота, карта не подтверждена)', 'Інша зона (субота, карту не підтверджено)') : T('Зона примерно', 'Зона приблизно'), text: (exact ? T('Адрес', 'Адреса') : T('Улица', 'Вулиця')) + T(` в зоне ${zs.join(', ')}, а лист ${s.code}`, ` у зоні ${zs.join(', ')}, а лист ${s.code}`)
+    + (exact ? '' : T('. Дом на карте не найден — поставьте точку вручную, чтобы проверить точно', '. Будинок на карті не знайдено — поставте точку вручну, щоб перевірити точно')) } };
 }
 const ZCOL = { ok: '#15803d', okap: '#15803d', bad: '#b42318', wa: '#d97706', nf: '#6b7280', pend: '#9ca3af', nz: '#0369a1', fb: '#64748b' };
 function rowIssues(s, r) { const z = zoneStatus(s, r); return z.issue ? r.iss.concat([z.issue]) : r.iss; }
@@ -800,7 +802,7 @@ function drawRows() {
   for (const s of visibleSheets()) {
     const sheetIss = s.issues;
     const list = s.rows.map(r => ({ r, iss: rowIssues(s, r), z: zoneStatus(s, r) })).filter(x =>
-      tab === 'all' || (tab === 'err' ? x.iss.some(i => i.sev === 'err') : x.iss.length > 0));
+      tab === 'all' || (tab === 'err' ? x.iss.some(i => i.sev === 'err' || i.sev === 'warn') : x.iss.length > 0));
     if (!list.length && !(sheetIss.length && tab !== 'info')) continue;
     out.push(`<tr class="day"><td colspan="5">${esc(s.code || s.route)} · ${T('лист', 'лист')} № ${esc(s.no)} ${T('от', 'від')} ${esc(s.date)} · ${esc(s.driver || '')} · ${money(s.total)} грн${s.brutto ? ' · ' + money(s.brutto) + ' кг' : ''}</td></tr>`);
     for (const i of sheetIss) out.push(`<tr class="er-row"><td></td><td colspan="3"><b>${T('Весь лист', 'Весь лист')}</b></td><td class="iss">${issHtml(i)}</td></tr>`);
@@ -825,12 +827,12 @@ function drawRows() {
 }
 function issHtml(i) {
   const m = R.marks[i.key] || {};
-  const verd = i.sev === 'err' ? `<div class="verd" data-key="${esc(i.key)}">
+  const verd = i.sev === 'err' || i.sev === 'warn' ? `<div class="verd" data-key="${esc(i.key)}">
       <button class="btn sm ${m.verdict === 'ok' ? 'on-ok' : ''}" type="button" data-v="ok">${T('Верно', 'Вірно')}</button>
       <button class="btn sm ${m.verdict === 'false' ? 'on-false' : ''}" type="button" data-v="false">${T('Ложная тревога', 'Хибна тривога')}</button>
       <input class="in" type="text" placeholder="${T('комментарий', 'коментар')}" value="${esc(m.comment || '')}" data-c="1"></div>
       ${m.verdict && m.who ? `<div class="mu small">${m.verdict === 'ok' ? T('Верно', 'Вірно') : T('Ложная тревога', 'Хибна тривога')} — ${esc(m.who)}${m.at ? ', ' + fmtDT(m.at) : ''}</div>` : ''}` : '';
-  return `<div class="isx ${i.sev === 'err' ? 'er' : 'inf'}"><div class="ttl">${esc(TI(i, 'title'))}</div><div class="txt">${esc(TI(i, 'text'))}</div>${verd}</div>`;
+  return `<div class="isx ${i.sev === 'err' ? 'er' : i.sev === 'warn' ? 'wn' : 'inf'}"><div class="ttl">${esc(TI(i, 'title'))}</div><div class="txt">${esc(TI(i, 'text'))}</div>${verd}</div>`;
 }
 async function saveMark(key, verdict, comment) {
   const prev = R.marks[key];
