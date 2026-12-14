@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -910,21 +910,32 @@ window.addEventListener('devicemotion', e => {
   const g = e.accelerationIncludingGravity;
   if (g && typeof g.x === 'number') tilt = { x: g.x, t: Date.now() };
 });
-async function toLandscape(file) {
+// Длинная сторона не больше 2400 px: для сайта (1024×683) и белого фона хватает с запасом,
+// а файл в 3–4 раза меньше (место и трафик Cloudinary). Меньшие снимки не увеличиваем.
+const MAX_SIDE = 2400;
+async function prepPhoto(file) {
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    if (bmp.height <= bmp.width) { if (bmp.close) bmp.close(); return file; }       // уже альбомный — не трогаем
-    if (!tilt || Date.now() - tilt.t > 1500) await new Promise(r => setTimeout(r, 400));   // дать датчику проснуться
-    const cw = !!(tilt && Date.now() - tilt.t < 3000 && tilt.x < -4);
-    const c = document.createElement('canvas'); c.width = bmp.height; c.height = bmp.width;
+    const port = bmp.height > bmp.width;
+    let cw = false;
+    if (port) {
+      if (!tilt || Date.now() - tilt.t > 1500) await new Promise(r => setTimeout(r, 400));   // дать датчику проснуться
+      cw = !!(tilt && Date.now() - tilt.t < 3000 && tilt.x < -4);
+    }
+    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    if (!port && k === 1) { if (bmp.close) bmp.close(); return { file, rotated: false }; }   // уже альбомный и небольшой — не трогаем
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);                     // размер до поворота
+    const c = document.createElement('canvas');
+    c.width = port ? h : w; c.height = port ? w : h;
     const x = c.getContext('2d');
-    if (cw) { x.translate(c.width, 0); x.rotate(Math.PI / 2); } else { x.translate(0, c.height); x.rotate(-Math.PI / 2); }
-    x.drawImage(bmp, 0, 0);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (port) { if (cw) { x.translate(c.width, 0); x.rotate(Math.PI / 2); } else { x.translate(0, c.height); x.rotate(-Math.PI / 2); } }
+    x.drawImage(bmp, 0, 0, w, h);
     if (bmp.close) bmp.close();
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
     c.width = c.height = 0;
-    return blob && blob.size > 1000 ? new File([blob], file.name || 'photo.jpg', { type: 'image/jpeg' }) : file;
-  } catch (_) { return file; }                                                    // не вышло — отправляем как есть
+    return blob && blob.size > 1000 ? { file: new File([blob], file.name || 'photo.jpg', { type: 'image/jpeg' }), rotated: port } : { file, rotated: false };
+  } catch (_) { return { file, rotated: false }; }                                 // не вышло — отправляем как есть
 }
 function takePhoto(taskId, it, n) {
   if (n >= MAX_PHOTOS) { toast('Уже ' + MAX_PHOTOS + ' фото — это максимум'); return; }
@@ -940,8 +951,8 @@ function takePhoto(taskId, it, n) {
       return;
     }
     // Как в GhostAudit: снимок сразу переводим в base64 и храним в очереди строкой.
-    const was = file; file = await toLandscape(file);
-    if (file !== was) toast('Кадр был книжным — повернул в альбомный', 2500);
+    const pp = await prepPhoto(file); file = pp.file;
+    if (pp.rotated) toast('Кадр был книжным — повернул в альбомный', 2500);
     let b64;
     try { b64 = await fileToBase64(file); } catch (_) { b64 = ''; }
     if (!b64) { toast('Не удалось прочитать фото, снимите ещё раз', 4000); return; }
