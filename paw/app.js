@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -134,6 +134,7 @@ const I18N_UK = {
 
 // Правила для надписей с числами и именами. pl(n, 1, 2–4, 5+) — украинское склонение.
 const I18N_RX = [
+  [/^Фото отправлено без уменьшения: (.+)$/, m => `Фото надіслано без зменшення: ${m[1]}`],
   [/^Удалить приёмку «(.*)»\? В ней ещё нет фото\.$/, m => `Видалити приймання «${m[1].replace(/^Приёмка товара/, 'Приймання товару')}»? У ньому ще немає фото.`],
   [/^Штрихкод: (.+)\. Читаю этикетку…$/, m => `Штрихкод: ${m[1]}. Читаю етикетку…`],
   [/^На сайте уже есть (\d+) фото этого товара$/, m => `На сайті вже є ${m[1]} фото цього товару`],
@@ -915,9 +916,25 @@ window.addEventListener('devicemotion', e => {
 // Длинная сторона не больше 2400 px: для сайта (1024×683) и белого фона хватает с запасом,
 // а файл в 3–4 раза меньше (место и трафик Cloudinary). Меньшие снимки не увеличиваем.
 const MAX_SIDE = 2400;
+// Открыть снимок с учётом поворота из EXIF. Новые браузеры — createImageBitmap('from-image');
+// старый Chrome (терминалы на Android) этот параметр не знает — тогда через обычную картинку <img>.
+async function decodeImg(file) {
+  const errs = [];
+  if (window.createImageBitmap) {
+    try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src: b, width: b.width, height: b.height, close: () => b.close && b.close() }; }
+    catch (e) { errs.push('bitmap: ' + ((e && e.message) || e)); }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('не открылось')); img.src = url; });
+    if (!img.naturalWidth) throw new Error('пустая картинка');
+    return { src: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch (e) { URL.revokeObjectURL(url); errs.push('img: ' + ((e && e.message) || e)); throw new Error(errs.join('; ')); }
+}
 async function prepPhoto(file) {
   try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const bmp = await decodeImg(file);
     const port = bmp.height > bmp.width;
     let cw = false;
     if (port) {
@@ -932,12 +949,13 @@ async function prepPhoto(file) {
     const x = c.getContext('2d');
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     if (port) { if (cw) { x.translate(c.width, 0); x.rotate(Math.PI / 2); } else { x.translate(0, c.height); x.rotate(-Math.PI / 2); } }
-    x.drawImage(bmp, 0, 0, w, h);
-    if (bmp.close) bmp.close();
+    x.drawImage(bmp.src, 0, 0, w, h);
+    bmp.close();
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
     c.width = c.height = 0;
-    return blob && blob.size > 1000 ? { file: new File([blob], file.name || 'photo.jpg', { type: 'image/jpeg' }), rotated: port } : { file, rotated: false };
-  } catch (_) { return { file, rotated: false }; }                                 // не вышло — отправляем как есть
+    if (!blob || blob.size <= 1000) throw new Error('не удалось сохранить JPEG');
+    return { file: new File([blob], file.name || 'photo.jpg', { type: 'image/jpeg' }), rotated: port };
+  } catch (e) { return { file, rotated: false, error: (e && e.message) || String(e) }; }   // не вышло — отправляем как есть и говорим об этом
 }
 function takePhoto(taskId, it, n) {
   if (n >= MAX_PHOTOS) { toast('Уже ' + MAX_PHOTOS + ' фото — это максимум'); return; }
@@ -954,7 +972,8 @@ function takePhoto(taskId, it, n) {
     }
     // Как в GhostAudit: снимок сразу переводим в base64 и храним в очереди строкой.
     const pp = await prepPhoto(file); file = pp.file;
-    if (pp.rotated) toast('Кадр был книжным — повернул в альбомный', 2500);
+    if (pp.error) toast('Фото отправлено без уменьшения: ' + pp.error, 6000);
+    else if (pp.rotated) toast('Кадр был книжным — повернул в альбомный', 2500);
     let b64;
     try { b64 = await fileToBase64(file); } catch (_) { b64 = ''; }
     if (!b64) { toast('Не удалось прочитать фото, снимите ещё раз', 4000); return; }
