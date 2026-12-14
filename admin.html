@@ -118,6 +118,16 @@ tr.click:hover td { background: var(--chip); }
 img.miss { visibility: hidden; }
 .arch-ok { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--ok); }
 .arch-ok span::before { content: '✓ '; }
+.cld-col { display: flex; flex-direction: column; gap: 10px; }
+.cld-col label.stack { display: flex; flex-direction: column; gap: 4px; }
+.cld-col label.stack .in { width: 100%; }
+.cld-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.card.cld { display: flex; flex-direction: column; gap: 10px; }
+.card.cld.on { box-shadow: 0 0 0 2px var(--ok) inset; }
+.cld-bar { position: relative; height: 10px; border-radius: 6px; background: var(--chip); overflow: visible; }
+.cld-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--ok); }
+.cld-bar i.wa { background: var(--wa); } .cld-bar i.er { background: var(--er); }
+.cld-bar s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tx, #111); opacity: .45; }
 .cwarn { background: var(--wa-bg, #fff4e0); border: 1px solid var(--wa, #d98a00); border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .cwarn-t { color: var(--wa, #b36b00); font-weight: 600; }
 .archbar.er { background: var(--er-bg, #fde8e8); }
@@ -261,6 +271,7 @@ tr.day td { background: var(--chip); font-weight: 700; font-size: 12.5px; paddin
     <a href="#catalog" data-nav="catalog" id="nav-catalog" hidden>Каталог</a>
     <a href="#links" data-nav="links">Связки кодов</a>
     <a href="#users" data-nav="users" id="nav-users" hidden>Пользователи</a>
+    <a href="#clouds" data-nav="clouds" id="nav-clouds" hidden>Облака</a>
     <a href="#audit" data-nav="audit" id="nav-audit" hidden>Журнал</a>
     <div class="ver" id="ver"></div>
   </nav>
@@ -506,10 +517,30 @@ const I18N_UK = {
   'служебная': 'службова', 'Подставить с сайта': 'Підставити із сайту', 'Подставлено с сайта': 'Підставлено із сайту',
   'по штрихкоду': 'за штрихкодом', 'по артикулу': 'за артикулом', 'по внутр. артикулу': 'за внутр. артикулом', 'по номеру производителя': 'за номером виробника',
   'Подсказки «с сайта» — из каталога k-h.com.ua по штрихкоду, артикулу и номеру производителя. «Подставить» вписывает код 1С, а пустое название — из каталога.': 'Підказки «із сайту» — з каталогу k-h.com.ua за штрихкодом, артикулом і номером виробника. «Підставити» вписує код 1С, а порожню назву — з каталогу.'
+,
+  'Облака': 'Хмари', 'Облака Cloudinary': 'Хмари Cloudinary', 'активное — сюда идут новые фото': 'активна — сюди йдуть нові фото', 'расход ещё не проверялся': 'витрату ще не перевіряли', 'Сделать активным': 'Зробити активною', 'Сначала нажмите «Проверить»': 'Спершу натисніть «Перевірити»', 'Проверить': 'Перевірити', 'Куда загружаются новые фото. Старые фото остаются и показываются из своего облака; «Заменить фото сайтом» удаляет каждое фото ключом его облака.': 'Куди завантажуються нові фото. Старі фото лишаються й показуються зі своєї хмари; «Замінити фото сайтом» видаляє кожне фото ключем його хмари.', 'Проверить все': 'Перевірити всі', 'автоматически': 'автоматично', 'вручную': 'вручну', 'Облаков нет': 'Хмар немає', 'Автопереключение': 'Автоперемикання', 'Переключать автоматически': 'Перемикати автоматично', 'Порог': 'Поріг', 'Раз в час система спрашивает у Cloudinary расход. Когда активное облако дошло до порога, новые фото начинают грузиться в облако с наименьшим расходом. Cloudinary обновляет цифры примерно раз в сутки, а день съёмки — это 12–16% от 25 кредитов, поэтому порог 70% даёт запас.': 'Раз на годину система питає в Cloudinary витрату. Коли активна хмара дійшла до порогу, нові фото починають вантажитися в хмару з найменшою витратою. Cloudinary оновлює цифри приблизно раз на добу, а день зйомки — це 12–16% від 25 кредитів, тому поріг 70% дає запас.', 'Добавить облако': 'Додати хмару', 'Название (необязательно)': 'Назва (необов’язково)', 'Cloudinary → Settings → API Keys. Ключ сразу проверится. Секрет потом нигде не показывается.': 'Cloudinary → Settings → API Keys. Ключ одразу перевіриться. Секрет потім ніде не показується.', 'Добавить и проверить': 'Додати й перевірити', 'Проверяю облака…': 'Перевіряю хмари…', 'Переключено облако для новых фото': 'Перемкнено хмару для нових фото', 'Изменены облака Cloudinary': 'Змінено хмари Cloudinary', 'добавлено': 'додано', 'удалено': 'видалено', 'настройки': 'налаштування'
+,
+  'Порог — число от 10 до 99': 'Поріг — число від 10 до 99', 'Имя облака: латиница, цифры, - и _': 'Назва хмари: латиниця, цифри, - і _', 'API Key — только цифры': 'API Key — лише цифри', 'API Secret указан неверно': 'API Secret вказано неправильно', 'Облако не найдено': 'Хмару не знайдено', 'Сначала нажмите «Проверить»: ключ этого облака ещё не подтверждён': 'Спершу натисніть «Перевірити»: ключ цієї хмари ще не підтверджено', 'Активное облако удалить нельзя — сначала сделайте активным другое': 'Активну хмару видалити не можна — спершу зробіть активною іншу', 'Воркфлоу «отправка фото на сайт» не обновлён в n8n — раздела «Облака» в нём ещё нет': 'Воркфлоу «відправлення фото на сайт» не оновлено в n8n — розділу «Хмари» в ньому ще немає'
 };
 
 // Правила для надписей с числами и именами. pl(n, 1, 2–4, 5+) — украинское склонение.
 const I18N_RX = [
+  [/^Неверный API Key или API Secret \((.*)\)$/, m => `Неправильний API Key або API Secret (${m[1]})`],
+  [/^Неверное имя облака \((.*)\)$/, m => `Неправильна назва хмари (${m[1]})`],
+  [/^В этом облаке ещё лежат фото: (\d+)\. Без ключа их нельзя будет удалить «Заменить фото сайтом»$/, m => `У цій хмарі ще лежать фото: ${m[1]}. Без ключа їх не можна буде видалити «Замінити фото сайтом»`],
+  [/^ключ …(\d+)$/, m => `ключ …${m[1]}`],
+  [/^(\S+) из (\S+) кредитов$/, m => `${m[1]} з ${m[2]} кредитів`],
+  [/^фото в облаке: (\d+)$/, m => `фото в хмарі: ${m[1]}`],
+  [/^Cloudinary посчитал на (\S+) · проверено (.+)$/, m => `Cloudinary порахував на ${m[1]} · перевірено ${m[2]}`],
+  [/^проверено (.+)$/, m => `перевірено ${m[1]}`],
+  [/^Все облака выше порога (\d+)% — переключать некуда\. Освободите место \(«Заменить фото сайтом»\) или добавьте облако\.$/, m => `Усі хмари вище порогу ${m[1]}% — перемикати нікуди. Звільніть місце («Замінити фото сайтом») або додайте хмару.`],
+  [/^Последнее переключение: (.+)$/, m => `Останнє перемикання: ${m[1]}`],
+  [/^Проверяю (\S+)…$/, m => `Перевіряю ${m[1]}…`],
+  [/^Ошибка: (.+)$/, m => `Помилка: ${m[1]}`],
+  [/^Новые фото теперь идут в (\S+)$/, m => `Нові фото тепер ідуть у ${m[1]}`],
+  [/^Новые фото будут загружаться в облако (\S+)\. Продолжить\?$/, m => `Нові фото завантажуватимуться в хмару ${m[1]}. Продовжити?`],
+  [/^Удалить облако (\S+) из списка\? Сами фото в Cloudinary не удаляются\.$/, m => `Видалити хмару ${m[1]} зі списку? Самі фото в Cloudinary не видаляються.`],
+  [/^порог (\d+)%$/, m => `поріг ${m[1]}%`],
   [/^(\d+) (товар|товара|товаров)$/, (m, pl) => `${m[1]} ${pl(+m[1], 'товар', 'товари', 'товарів')}`],
   [/^(\d+) в очереди$/, m => `${m[1]} у черзі`],
   [/^в очереди (\d+)$/, m => `у черзі ${m[1]}`],
@@ -740,7 +771,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a31';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a32';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -868,6 +899,7 @@ const routes = [
   [/^#task-(\d+)$/, m => viewTask(m[1])],
   [/^#item-(\d+)-(\d+)$/, m => viewItem(m[1], m[2])],
   [/^#users$/, () => Auth.isAdmin() ? viewUsers() : (location.hash = '#tasks')],
+  [/^#clouds$/, () => Auth.isAdmin() ? viewClouds() : (location.hash = '#tasks')],
   [/^#links$/, () => viewLinks()],
   [/^#label-test$/, () => Auth.isAdmin() ? viewLabelTest() : (location.hash = '#tasks')],
   [/^#catalog$/, () => Auth.isAdmin() ? viewCatalog() : (location.hash = '#tasks')],
@@ -1895,6 +1927,7 @@ function drawWho() {
   $('#nav-users').hidden = !Auth.isAdmin();
   $('#nav-audit').hidden = !Auth.isAdmin();
   $('#nav-catalog').hidden = !Auth.isAdmin();
+  $('#nav-clouds').hidden = !Auth.isAdmin();
 }
 function showLogin(msg) {
   document.body.classList.add('need-auth');
@@ -2140,6 +2173,91 @@ async function viewUsers() {
   if ($('#u-name') && usersPanel && usersPanel.kind === 'create') $('#u-name').focus();
 }
 
+// ─── Облака Cloudinary (только администратор) ─────────────
+// Новые фото грузятся в «активное» облако. Раз в час n8n спрашивает у Cloudinary расход и при пороге переключает сам.
+let cloudsData = null;
+const cldPct = c => c.pct == null ? null : Math.max(0, Math.min(100, Number(c.pct)));
+function cloudsHtml(d) {
+  const st = d.settings || { threshold: 70, auto: true }, th = num(st.threshold) || 70;
+  const cl = d.clouds || [];
+  const allFull = cl.length && cl.every(c => c.pct != null && Number(c.pct) >= th);
+  const cards = cl.map(c => {
+    const p = cldPct(c), cls = p == null ? '' : p >= th ? 'er' : p >= th - 15 ? 'wa' : 'ok';
+    return `<div class="card cld${c.active ? ' on' : ''}">
+      <div class="bar" style="justify-content:space-between;align-items:flex-start">
+        <div><b class="mono" style="font-size:17px">${esc(c.cloud)}</b> ${c.label ? `<span class="mu" data-noi18n>${esc(c.label)}</span>` : ''}
+          ${c.active ? '<span class="pill ok">активное — сюда идут новые фото</span>' : ''}</div>
+        <span class="mu mono" style="font-size:12px">ключ …${esc(c.key_tail || '')}</span></div>
+      <div class="cld-bar" title="${p == null ? '' : esc(p + '%')}"><i class="${cls}" style="width:${p == null ? 0 : p}%"></i><s style="left:${th}%"></s></div>
+      <div class="bar" style="justify-content:space-between;font-size:13.5px">
+        <span>${p == null ? '<span class="mu">расход ещё не проверялся</span>' : `<b>${esc(String(c.used))} из ${esc(String(c.limit || 25))} кредитов</b> <span class="pill ${cls}">${esc(String(p))}%</span>`}</span>
+        <span class="mu">фото в облаке: ${num(c.photos)}</span></div>
+      ${c.error ? `<div class="err" style="margin:0">${esc(c.error)}</div>` : ''}
+      <div class="mu" style="font-size:12.5px">${c.usage_day ? 'Cloudinary посчитал на ' + esc(c.usage_day) + ' · ' : ''}${c.checked_at ? 'проверено ' + esc(fmtDate(c.checked_at)) : 'не проверено'}</div>
+      <div class="bar">${c.active ? '' : `<button class="btn sm pri" type="button" data-cact="activate" data-c="${esc(c.cloud)}"${c.error || !c.checked_at ? ' disabled title="Сначала нажмите «Проверить»"' : ''}>Сделать активным</button>`}
+        <button class="btn sm" type="button" data-ccheck="${esc(c.cloud)}">Проверить</button>
+        ${c.active ? '' : `<button class="btn sm" type="button" data-cact="remove" data-c="${esc(c.cloud)}" style="color:var(--er)">Удалить</button>`}</div></div>`;
+  }).join('');
+  const ls = d.last_switch;
+  return `<div class="hd"><div><h1>Облака Cloudinary</h1>
+      <div class="sub">Куда загружаются новые фото. Старые фото остаются и показываются из своего облака; «Заменить фото сайтом» удаляет каждое фото ключом его облака.</div></div>
+      <div class="bar"><button class="btn" type="button" id="cl-check">Проверить все</button></div></div>
+    ${allFull ? `<div class="err">Все облака выше порога ${th}% — переключать некуда. Освободите место («Заменить фото сайтом») или добавьте облако.</div>` : ''}
+    ${ls ? `<div class="note" style="font-size:13px">Последнее переключение: ${esc(fmtDate(ls.at))} · <span class="mono">${esc((ls.details || {}).from || '—')}</span> → <span class="mono">${esc((ls.details || {}).to || '')}</span> · <span>${(ls.details || {}).auto ? 'автоматически' : 'вручную'}</span></div>` : ''}
+    <div class="cld-grid">${cards || '<div class="empty">Облаков нет</div>'}</div>
+    <div class="cld-grid">
+      <div class="card cld-col"><b>Автопереключение</b>
+        <label class="bar"><input type="checkbox" id="cl-auto"${st.auto ? ' checked' : ''}> <span>Переключать автоматически</span></label>
+        <label class="bar"><span>Порог</span> <input class="in" id="cl-th" type="number" min="10" max="99" value="${th}" style="width:90px"> <span>%</span></label>
+        <div class="mu" style="font-size:12.5px">Раз в час система спрашивает у Cloudinary расход. Когда активное облако дошло до порога, новые фото начинают грузиться в облако с наименьшим расходом. Cloudinary обновляет цифры примерно раз в сутки, а день съёмки — это 12–16% от 25 кредитов, поэтому порог 70% даёт запас.</div>
+        <div><button class="btn pri" type="button" id="cl-save">Сохранить</button></div></div>
+      <form class="card cld-col" id="cl-add" autocomplete="off"><b>Добавить облако</b>
+        <label class="stack" style="gap:4px"><span class="mu">Cloud name</span><input class="in mono" id="ca-cloud" required></label>
+        <label class="stack" style="gap:4px"><span class="mu">API Key</span><input class="in mono" id="ca-key" inputmode="numeric" required></label>
+        <label class="stack" style="gap:4px"><span class="mu">API Secret</span><input class="in mono" id="ca-secret" type="password" required></label>
+        <label class="stack" style="gap:4px"><span class="mu">Название (необязательно)</span><input class="in" id="ca-label"></label>
+        <div class="mu" style="font-size:12.5px">Cloudinary → Settings → API Keys. Ключ сразу проверится. Секрет потом нигде не показывается.</div>
+        <div><button class="btn pri" type="submit">Добавить и проверить</button></div></form>
+    </div>`;
+}
+function drawClouds() {
+  view.innerHTML = cloudsHtml(cloudsData);
+  const busy = on => view.querySelectorAll('button').forEach(b => { if (on) { b.dataset.was = b.disabled ? '1' : ''; b.disabled = true; } else b.disabled = b.dataset.was === '1'; });
+  const act = async body => {
+    busy(true);
+    try { const r = await api('/photo/admin/cloud-action', { method: 'POST', body }); cloudsData = r; drawClouds(); if (r.check) await check(r.check); return r; }
+    catch (e) { toast(e.message); busy(false); }
+  };
+  const check = async cloud => {
+    busy(true); toast(cloud ? 'Проверяю ' + cloud + '…' : 'Проверяю облака…');
+    try {
+      const r = await api('/photo/admin/cloud-check', { method: 'POST', body: { cloud: cloud || '' } }); cloudsData = r; drawClouds();
+      const bad = (r.clouds || []).filter(c => (!cloud || c.cloud === cloud) && c.error);
+      toast(bad.length ? 'Ошибка: ' + bad.map(c => c.cloud).join(', ') : 'Проверено');
+    } catch (e) { toast(e.message); busy(false); }
+  };
+  view.querySelectorAll('[data-ccheck]').forEach(b => b.onclick = () => check(b.dataset.ccheck));
+  view.querySelectorAll('[data-cact]').forEach(b => b.onclick = () => {
+    const c = b.dataset.c;
+    if (b.dataset.cact === 'activate' && !confirm('Новые фото будут загружаться в облако ' + c + '. Продолжить?')) return;
+    if (b.dataset.cact === 'remove' && !confirm('Удалить облако ' + c + ' из списка? Сами фото в Cloudinary не удаляются.')) return;
+    act({ action: b.dataset.cact, cloud: c }).then(r => { if (r && b.dataset.cact === 'activate') toast('Новые фото теперь идут в ' + c); });
+  });
+  $('#cl-check').onclick = () => check('');
+  $('#cl-save').onclick = () => act({ action: 'settings', threshold: num($('#cl-th').value), auto: $('#cl-auto').checked }).then(r => { if (r) toast('Сохранено'); });
+  $('#cl-add').onsubmit = e => {
+    e.preventDefault();
+    act({ action: 'add', cloud: $('#ca-cloud').value.trim().toLowerCase(), api_key: $('#ca-key').value.trim(), api_secret: $('#ca-secret').value.trim(), label: $('#ca-label').value.trim() });
+  };
+}
+async function viewClouds() {
+  navOn('clouds');
+  loading();
+  try { cloudsData = await api('/photo/admin/clouds'); }
+  catch (e) { return showError(e.status === 404 ? new Error('Воркфлоу «отправка фото на сайт» не обновлён в n8n — раздела «Облака» в нём ещё нет') : e, viewClouds); }
+  drawClouds();
+}
+
 // ─── Журнал действий (только администратор) ──────────
 // Фото в журнале собраны по товару за день; автор — фотограф задания.
 const AUDIT_GROUPS = [['', 'Все события'], ['auth', 'Вход и выход'], ['users', 'Пользователи'], ['tasks', 'Задания'], ['items', 'Товары'], ['photos', 'Фото'], ['links', 'Связки кодов']];
@@ -2172,7 +2290,7 @@ function auditEvent(e) {
     task_close: ['Задание закрыто', 'ok'], task_reopen: ['Задание открыто снова', 'wa'],
     label_read: ['Прочитана этикетка', ''],
     intake_start: ['Начата приёмка', 'bl'], intake_finish: ['Приёмка передана завскладу', 'ok'],
-    item_edit: ['Изменены данные товара', ''], item_delete: ['Товар удалён', 'er'], cld_clean: ['Фото заменены фото с сайта', ''], photo_rotate: ['Повёрнуты фото', ''], items_verify: ['Товары проверены', 'ok'], items_unverify: ['Снята отметка «проверено»', 'wa'],
+    item_edit: ['Изменены данные товара', ''], item_delete: ['Товар удалён', 'er'], cld_clean: ['Фото заменены фото с сайта', ''], cld_switch: ['Переключено облако для новых фото', 'wa'], cld_profile: ['Изменены облака Cloudinary', ''], photo_rotate: ['Повёрнуты фото', ''], items_verify: ['Товары проверены', 'ok'], items_unverify: ['Снята отметка «проверено»', 'wa'],
     item_done: ['Товар снят', 'ok'], item_absent: ['Нет на приёмке', 'er'], item_todo: ['Возвращён в работу', 'wa'],
     item_add: ['Новый товар с приёмки', 'bl'], photos: ['Получены фото', ''],
     link_create: ['Связка кода создана', 'bl'], link_update: ['Связка кода изменена', 'wa'], link_delete: ['Связка кода удалена', 'er'],
@@ -2210,6 +2328,8 @@ function auditEvent(e) {
       if (d.article && e.action !== 'scan_miss' && !e.item_id) det += ` → <b class="mono">${esc(d.article)}</b> <span class="mu" data-noi18n>${esc(d.brand || '')}</span>`;
       if (d.was_article) det += ` · <span class="mu">было:</span> <span class="mono">${esc(d.was_article)}</span>`;
       break;
+    case 'cld_switch': det = `<span class="mono">${esc(d.from || '—')}</span> → <b class="mono">${esc(d.to || '')}</b> · <span>${d.auto ? 'автоматически' : 'вручную'}</span>${d.pct != null ? ` · <span>${esc(String(d.pct))}% ≥ ${num(d.threshold)}%</span>` : ''}`; break;
+    case 'cld_profile': det = `<span>${esc({ add: 'добавлено', remove: 'удалено', settings: 'настройки' }[d.action] || d.action || '')}</span>${d.cloud ? ` <span class="mono">${esc(d.cloud)}</span>` : ''}${d.threshold ? ` · <span>порог ${num(d.threshold)}%</span>` : ''}`; break;
     case 'item_add': det = d.code_1c ? `<span class="mu">код 1С</span> <span class="mono">${esc(d.code_1c)}</span>` : ''; break;
     case 'photos':
       det = `<span>${num(d.count)} фото</span>${num(d.count) > 1 ? ` · № ${num(d.first)}–${num(d.last)}` : ` · № ${num(d.first)}`}`;
