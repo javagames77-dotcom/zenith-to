@@ -540,6 +540,8 @@ const I18N_UK = {
 const I18N_RX = [
   [/^([\d\s,. ]+) ГБ$/, m => `${m[1]} ГБ`],
   [/^([\d\s,. ]+) копий$/, m => `${m[1]} копій`],
+  [/^([\d\s,. ]+) копия$/, m => `${m[1]} копія`],
+  [/^([\d\s,. ]+) копии$/, m => `${m[1]} копії`],
   [/^Больше всего — (\d\d\.\d\d): ≈$/, m => `Найбільше — ${m[1]}: ≈`],
   [/^кред\. \(расход за (\d\d\.\d\d)\)$/, m => `кред. (витрата за ${m[1]})`],
   [/^кред\. → станет ≈ (\d+)%$/, m => `кред. → стане ≈ ${m[1]}%`],
@@ -791,7 +793,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a33';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a34';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -868,8 +870,12 @@ const archLeft = (p, photos) => {
 };
 const archBusy = p => { const x = p && ARCH[p.photo_uid]; return !!(x && (x.st === 'queued' || x.st === 'sending')); };
 const rotP = p => archOf(p) ? 0 : (p && p.photo_uid ? ROTU[p.photo_uid] : ROT[rotKey(p && p.file_url)]) || 0;
+// Формат: в старом облаке t091exyd — как было (f_auto), чтобы не переделывать копии старых фото;
+// в остальных — один формат WebP для всех браузеров: Cloudinary делает копию один раз, а не на каждый браузер.
+const cldFmt = (url, t) => t && /\bf_auto\b/.test(t) && !/res\.cloudinary\.com\/t091exyd\//.test(url || '') ? t.replace(/\bf_auto\b/, 'f_webp') : t;
 function cld(url, t, deg) {
   if (!url) return '';
+  t = cldFmt(url, t);
   const d = deg === undefined ? (ROT[rotKey(url)] || 0) : deg, tr = [d ? 'a_' + d : '', t].filter(Boolean).join('/');
   return tr ? url.replace('/image/upload/', '/image/upload/' + tr + '/') : url;
 }
@@ -2224,7 +2230,7 @@ function cldRelease(c, today, th) {
 function cldDetails(c, today, th) {
   const pt = c.parts || {}, lim = cldN(c.limit) || 25;
   const parts = [['k-st', 'Хранение', cldN(pt.storage_cr), cldGB(cldN(pt.storage_bytes))],
-                 ['k-tr', 'Обработка', cldN(pt.transf_cr), pt.transf == null ? '—' : cldF(cldN(pt.transf), 0) + ' копий'],
+                 ['k-tr', 'Обработка', cldN(pt.transf_cr), pt.transf == null ? '—' : cldF(cldN(pt.transf), 0) + ' ' + plural(cldN(pt.transf), 'копия', 'копии', 'копий')],
                  ['k-bw', 'Трафик', cldN(pt.bw_cr), cldGB(cldN(pt.bw_bytes))]];
   const hasParts = parts.some(x => x[2] != null);
   const r = cldRelease(c, today, th);
