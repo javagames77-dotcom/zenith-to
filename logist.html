@@ -195,6 +195,9 @@ td.iss { min-width: 260px; }
 .isx .ttl { font-weight: 600; }
 .isx .txt { color: var(--mu); font-size: 12.5px; }
 .isx.er .ttl { color: var(--er); }
+.kchips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.kchip { border: 1px solid var(--bd); background: transparent; color: var(--mu); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; text-decoration: line-through; }
+.kchip.on { background: var(--or-soft, #fff1e6); border-color: var(--or, #F38435); color: var(--tx); text-decoration: none; }
 .isx.wn .ttl { color: var(--wa, #b45309); }
 .isx.inf .ttl { color: var(--mu); font-weight: 500; }
 .verd { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
@@ -263,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm25';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm26';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -794,6 +797,18 @@ function effQ(r) {
 const WHY_UK = { 'почта': 'пошта', 'самовывоз': 'самовивіз', 'автобус / маршрутка': 'автобус / маршрутка', 'перемещение между складами': 'переміщення між складами',
   'перемещение между филиалами': 'переміщення між філіями', 'резерв': 'резерв', 'нет списка населённых пунктов': 'немає списку населених пунктів' };
 const whyT = w => lang === 'uk' ? WHY_UK[w] || w : w;
+// «С пометками»: какие типы замечаний скрыты (по умолчанию — «Перенесён с другого дня»), запоминается в браузере
+let HIDE = new Set(['moved']);
+try { const v = JSON.parse(localStorage.getItem('zm_hide_kinds') || 'null'); if (Array.isArray(v)) HIDE = new Set(v); } catch (_) {}
+const saveHide = () => { try { localStorage.setItem('zm_hide_kinds', JSON.stringify([...HIDE])); } catch (_) {} };
+const issTitle = i => lang === 'uk' && i.title_uk ? i.title_uk : i.title;
+function kindChips() {
+  const cnt = {}, name = {};
+  for (const s of visibleSheets()) for (const r of s.rows) for (const k of new Set(rowIssues(s, r).map(i => { name[i.kind] = name[i.kind] || issTitle(i); return i.kind; }))) cnt[k] = (cnt[k] || 0) + 1;
+  const ks = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  if (!ks.length) return '';
+  return `<span class="kchips">${ks.map(k => `<button type="button" class="kchip ${HIDE.has(k) ? '' : 'on'}" data-k="${esc(k)}">${esc(name[k])} · ${cnt[k]}</button>`).join('')}</span>`;
+}
 function visibleSheets() { return R.report.sheets.filter(s => selSheet === null || s.no === selSheet); }
 function drawRows() {
   const tb = $('#rows'); if (!tb) return;
@@ -802,7 +817,7 @@ function drawRows() {
   for (const s of visibleSheets()) {
     const sheetIss = s.issues;
     const list = s.rows.map(r => ({ r, iss: rowIssues(s, r), z: zoneStatus(s, r) })).filter(x =>
-      tab === 'all' || (tab === 'err' ? x.iss.some(i => i.sev === 'err' || i.sev === 'warn') : x.iss.length > 0));
+      tab === 'all' || (tab === 'err' ? x.iss.some(i => i.sev === 'err' || i.sev === 'warn') : x.iss.some(i => !HIDE.has(i.kind))));
     if (!list.length && !(sheetIss.length && tab !== 'info')) continue;
     out.push(`<tr class="day"><td colspan="5">${esc(s.code || s.route)} · ${T('лист', 'лист')} № ${esc(s.no)} ${T('от', 'від')} ${esc(s.date)} · ${esc(s.driver || '')} · ${money(s.total)} грн${s.brutto ? ' · ' + money(s.brutto) + ' кг' : ''}</td></tr>`);
     for (const i of sheetIss) out.push(`<tr class="er-row"><td></td><td colspan="3"><b>${T('Весь лист', 'Весь лист')}</b></td><td class="iss">${issHtml(i)}</td></tr>`);
@@ -821,7 +836,10 @@ function drawRows() {
     }
   }
   tb.innerHTML = out.join('') || `<tr><td colspan="5" class="empty">${tab === 'err' ? T('Ошибок нет 👍', 'Помилок немає 👍') : T('Нет накладных', 'Немає накладних')}</td></tr>`;
-  $('#tab-note').textContent = tab === 'err' ? T('Отметьте каждую ошибку: «Верно» или «Ложная тревога» — по этим отметкам считаем итоги пилота', 'Позначте кожну помилку: «Вірно» або «Хибна тривога» — за цими позначками рахуємо підсумки пілоту') : '';
+  if (tab === 'info') {
+    $('#tab-note').innerHTML = kindChips();
+    $$('#tab-note [data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; HIDE.has(k) ? HIDE.delete(k) : HIDE.add(k); saveHide(); drawRows(); });
+  } else $('#tab-note').textContent = tab === 'err' ? T('Отметьте каждую ошибку: «Верно» или «Ложная тревога» — по этим отметкам считаем итоги пилота', 'Позначте кожну помилку: «Вірно» або «Хибна тривога» — за цими позначками рахуємо підсумки пілоту') : '';
   tb.onclick = onRowsClick;
   tb.onchange = onRowsChange;
 }
