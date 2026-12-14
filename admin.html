@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -741,7 +740,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a30';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a31';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -826,9 +825,11 @@ function cld(url, t, deg) {
 const rotDims = p => archOf(p) ? (archOf(p).url ? [1024, 683] : [0, 0]) : (rotP(p) % 180) ? [p.height, p.width] : [p.width, p.height];
 const isPortrait = p => { if (archOf(p) || archBusy(p)) return false; const [w, h] = rotDims(p); return w && h && h > w; };
 const isLand = p => { if (archOf(p) || archBusy(p)) return false; const [w, h] = rotDims(p); return w && h && w >= h; };
-const thumbUrl = (u, d) => cld(u, 'c_fill,w_120,h_120,q_auto,f_auto', d);
-const midUrl = (u, d) => cld(u, 'c_fill,w_420,h_420,q_auto,f_auto', d);
-const bigUrl = (u, d) => cld(u, 'c_limit,w_1800,h_1800,q_auto,f_auto', d);
+// Размеры общие с PWA (SMALL_T / BIG_T там же): каждый вариант фото Cloudinary обрабатывает один раз, а не отдельно для админки и приложения.
+const SMALL_T = 'c_fill,w_420,h_420,q_auto,f_auto', BIG_T = 'c_limit,w_1600,h_1600,q_auto,f_auto';
+const thumbUrl = (u, d) => cld(u, SMALL_T, d);
+const midUrl = (u, d) => cld(u, SMALL_T, d);
+const bigUrl = (u, d) => cld(u, BIG_T, d);
 // «Каталожная» версия на белом фоне: тот же файл с суффиксом _web
 const verUrl = (u, suf) => u ? u.replace(/\/v\d+\//, '/').replace(/(\.[a-z0-9]+)$/i, suf + '$1') : '';
 const webUrl = u => verUrl(u, '_web');      // вырезано на белом
