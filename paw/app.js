@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v27';
+const APP_VERSION = 'v28';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -432,7 +432,10 @@ const num = v => Number(v) || 0;
 const norm = s => String(s || '').toUpperCase().replace(/[\s./\\_-]/g, '');
 // Размеры общие с админкой: каждый вариант фото Cloudinary обрабатывает один раз.
 const SMALL_T = 'c_fill,w_420,h_420,q_auto,f_auto', BIG_T = 'c_limit,w_1600,h_1600,q_auto,f_auto';
-const thumb = u => u ? u.replace('/image/upload/', '/image/upload/' + SMALL_T + '/') : '';
+// Формат: в старом облаке t091exyd — как было (f_auto), чтобы не переделывать копии старых фото;
+// в остальных — один формат WebP для всех браузеров: Cloudinary делает копию один раз, а не на каждый браузер.
+const cldFmt = (url, t) => t && /\bf_auto\b/.test(t) && !/res\.cloudinary\.com\/t091exyd\//.test(url || '') ? t.replace(/\bf_auto\b/, 'f_webp') : t;
+const thumb = u => u ? u.replace('/image/upload/', '/image/upload/' + cldFmt(u, SMALL_T) + '/') : '';
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -1791,7 +1794,7 @@ function closePhotos() {
   v.remove(); if (!$('#settings')) document.body.classList.remove('modal-on');
 }
 window.addEventListener('hashchange', closePhotos);
-const bigPhoto = u => u ? u.replace('/image/upload/', '/image/upload/' + BIG_T + '/') : '';
+const bigPhoto = u => u ? u.replace('/image/upload/', '/image/upload/' + cldFmt(u, BIG_T) + '/') : '';
 
 // ─── Свайп влево по пустой приёмке — «Удалить» ────────────
 // Только для приёмок фотографа, где ещё нет ни одного фото (лишние нажатия «+»). Сервер проверяет то же самое.
