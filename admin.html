@@ -127,6 +127,17 @@ img.miss { visibility: hidden; }
 .cld-bar { position: relative; height: 10px; border-radius: 6px; background: var(--chip); overflow: visible; }
 .cld-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--ok); }
 .cld-bar i.wa { background: var(--wa); } .cld-bar i.er { background: var(--er); }
+.cld-bar i.seg { border-radius: 0; } .cld-bar i.seg.k-st { background: #1D9E75; border-radius: 6px 0 0 6px; } .cld-bar i.seg.k-tr { background: #7F77DD; } .cld-bar i.seg.k-bw { background: #D85A30; }
+.cld-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.cld-dot.k-st { background: #1D9E75; } .cld-dot.k-tr { background: #7F77DD; } .cld-dot.k-bw { background: #D85A30; }
+.cld-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cld-parts > div { background: var(--chip); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+.cld-parts b { font-size: 17px; } .cld-parts small { font-size: 11.5px; }
+.cld-days { display: flex; align-items: flex-end; gap: 2px; height: 60px; border-bottom: 1px solid var(--chip); }
+.cld-days i { flex: 1; background: var(--mu, #9aa0a6); opacity: .45; border-radius: 2px 2px 0 0; }
+.cld-days i.hi { background: #7F77DD; opacity: 1; } .cld-days i.na { opacity: .15; }
+.cld-rel { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; border-top: 1px solid var(--chip); padding-top: 8px; }
+.cld-rel b { font-weight: 700; } .cld-rel .wa-t { color: var(--wa); } .cld-rel .er-t { color: var(--er); }
 .cld-bar s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tx, #111); opacity: .45; }
 .cwarn { background: var(--wa-bg, #fff4e0); border: 1px solid var(--wa, #d98a00); border-radius: 10px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .cwarn-t { color: var(--wa, #b36b00); font-weight: 600; }
@@ -521,10 +532,19 @@ const I18N_UK = {
   'Облака': 'Хмари', 'Облака Cloudinary': 'Хмари Cloudinary', 'активное — сюда идут новые фото': 'активна — сюди йдуть нові фото', 'расход ещё не проверялся': 'витрату ще не перевіряли', 'Сделать активным': 'Зробити активною', 'Сначала нажмите «Проверить»': 'Спершу натисніть «Перевірити»', 'Проверить': 'Перевірити', 'Куда загружаются новые фото. Старые фото остаются и показываются из своего облака; «Заменить фото сайтом» удаляет каждое фото ключом его облака.': 'Куди завантажуються нові фото. Старі фото лишаються й показуються зі своєї хмари; «Замінити фото сайтом» видаляє кожне фото ключем його хмари.', 'Проверить все': 'Перевірити всі', 'автоматически': 'автоматично', 'вручную': 'вручну', 'Облаков нет': 'Хмар немає', 'Автопереключение': 'Автоперемикання', 'Переключать автоматически': 'Перемикати автоматично', 'Порог': 'Поріг', 'Раз в час система спрашивает у Cloudinary расход. Когда активное облако дошло до порога, новые фото начинают грузиться в облако с наименьшим расходом. Cloudinary обновляет цифры примерно раз в сутки, а день съёмки — это 12–16% от 25 кредитов, поэтому порог 70% даёт запас.': 'Раз на годину система питає в Cloudinary витрату. Коли активна хмара дійшла до порогу, нові фото починають вантажитися в хмару з найменшою витратою. Cloudinary оновлює цифри приблизно раз на добу, а день зйомки — це 12–16% від 25 кредитів, тому поріг 70% дає запас.', 'Добавить облако': 'Додати хмару', 'Название (необязательно)': 'Назва (необов’язково)', 'Cloudinary → Settings → API Keys. Ключ сразу проверится. Секрет потом нигде не показывается.': 'Cloudinary → Settings → API Keys. Ключ одразу перевіриться. Секрет потім ніде не показується.', 'Добавить и проверить': 'Додати й перевірити', 'Проверяю облака…': 'Перевіряю хмари…', 'Переключено облако для новых фото': 'Перемкнено хмару для нових фото', 'Изменены облака Cloudinary': 'Змінено хмари Cloudinary', 'добавлено': 'додано', 'удалено': 'видалено', 'настройки': 'налаштування'
 ,
   'Порог — число от 10 до 99': 'Поріг — число від 10 до 99', 'Имя облака: латиница, цифры, - и _': 'Назва хмари: латиниця, цифри, - і _', 'API Key — только цифры': 'API Key — лише цифри', 'API Secret указан неверно': 'API Secret вказано неправильно', 'Облако не найдено': 'Хмару не знайдено', 'Сначала нажмите «Проверить»: ключ этого облака ещё не подтверждён': 'Спершу натисніть «Перевірити»: ключ цієї хмари ще не підтверджено', 'Активное облако удалить нельзя — сначала сделайте активным другое': 'Активну хмару видалити не можна — спершу зробіть активною іншу', 'Воркфлоу «отправка фото на сайт» не обновлён в n8n — раздела «Облака» в нём ещё нет': 'Воркфлоу «відправлення фото на сайт» не оновлено в n8n — розділу «Хмари» в ньому ще немає'
+,
+  'Хранение': 'Зберігання', 'Обработка': 'Обробка', 'Трафик': 'Трафік', 'Обработка и трафик по дням': 'Обробка й трафік по днях', 'Завтра освободится ≈': 'Завтра звільниться ≈', 'кред.': 'кред.', 'За 7 дней освободится ≈': 'За 7 днів звільниться ≈', 'Новые фото сюда не идут — расход будет только снижаться': 'Нові фото сюди не йдуть — витрата лише зменшуватиметься', 'История по дням появится после следующей проверки': 'Історія по днях з’явиться після наступної перевірки'
 };
 
 // Правила для надписей с числами и именами. pl(n, 1, 2–4, 5+) — украинское склонение.
 const I18N_RX = [
+  [/^([\d\s,. ]+) ГБ$/, m => `${m[1]} ГБ`],
+  [/^([\d\s,. ]+) копий$/, m => `${m[1]} копій`],
+  [/^Больше всего — (\d\d\.\d\d): ≈$/, m => `Найбільше — ${m[1]}: ≈`],
+  [/^кред\. \(расход за (\d\d\.\d\d)\)$/, m => `кред. (витрата за ${m[1]})`],
+  [/^кред\. → станет ≈ (\d+)%$/, m => `кред. → стане ≈ ${m[1]}%`],
+  [/^При темпе последних дней \(≈ ([\d,]+) кред\.\/день\) порог (\d+)% — примерно через (\d+) дн\.$/, m => `За темпу останніх днів (≈ ${m[1]} кред./день) поріг ${m[2]}% — приблизно через ${m[3]} дн.`],
+  [/^Порог (\d+)% уже достигнут$/, m => `Поріг ${m[1]}% уже досягнуто`],
   [/^Неверный API Key или API Secret \((.*)\)$/, m => `Неправильний API Key або API Secret (${m[1]})`],
   [/^Неверное имя облака \((.*)\)$/, m => `Неправильна назва хмари (${m[1]})`],
   [/^В этом облаке ещё лежат фото: (\d+)\. Без ключа их нельзя будет удалить «Заменить фото сайтом»$/, m => `У цій хмарі ще лежать фото: ${m[1]}. Без ключа їх не можна буде видалити «Замінити фото сайтом»`],
@@ -771,7 +791,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a32';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a33';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -2177,6 +2197,56 @@ async function viewUsers() {
 // Новые фото грузятся в «активное» облако. Раз в час n8n спрашивает у Cloudinary расход и при пороге переключает сам.
 let cloudsData = null;
 const cldPct = c => c.pct == null ? null : Math.max(0, Math.min(100, Number(c.pct)));
+// ── подробности расхода: части, дни, когда освободится ──
+const cldN = v => v == null || v === '' || isNaN(Number(v)) ? null : Number(v);
+const cldF = (v, d = 1) => v == null ? '—' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('ru-RU', { maximumFractionDigits: d });
+const cldGB = b => b == null ? '—' : cldF(b / 1073741824, 2) + ' ГБ';
+const dPlus = (iso, n) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const dShort = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : '';
+// Cloudinary считает обработку и трафик за 30 дней: потраченное в день D перестаёт считаться примерно в день D+30
+function cldRelease(c, today, th) {
+  const days = (c.days || []).map(x => ({ d: x.d, v: (cldN(x.t) || 0) + (cldN(x.b) || 0) }));
+  if (!days.length || !today) return null;
+  const by = Object.fromEntries(days.map(x => [x.d, x.v]));
+  const free = n => by[dPlus(today, n - 30)] || 0;                 // освободится через n дней
+  const used = cldN(c.used), lim = cldN(c.limit) || 25;
+  let week = 0; for (let n = 1; n <= 7; n++) week += free(n);
+  let best = null; for (let n = 1; n <= 30; n++) { const v = free(n); if (v >= 0.5 && (!best || v > best.v)) best = { n, v, day: dPlus(today, n - 30), on: dPlus(today, n) }; }
+  const last3 = [1, 2, 3].map(n => by[dPlus(today, -n)]).filter(v => v != null);
+  const pace = last3.length ? last3.reduce((a, b) => a + b, 0) / last3.length : null;
+  let eta = null;
+  if (c.active && used != null && pace && pace > 0.05) {
+    const left = th * lim / 100 - used;
+    eta = left <= 0 ? 0 : Math.max(1, Math.round(left / pace));
+  }
+  return { days, tomorrow: free(1), week, weekPct: used == null ? null : Math.max(0, (used - week) / lim * 100), best, pace, eta };
+}
+function cldDetails(c, today, th) {
+  const pt = c.parts || {}, lim = cldN(c.limit) || 25;
+  const parts = [['k-st', 'Хранение', cldN(pt.storage_cr), cldGB(cldN(pt.storage_bytes))],
+                 ['k-tr', 'Обработка', cldN(pt.transf_cr), pt.transf == null ? '—' : cldF(cldN(pt.transf), 0) + ' копий'],
+                 ['k-bw', 'Трафик', cldN(pt.bw_cr), cldGB(cldN(pt.bw_bytes))]];
+  const hasParts = parts.some(x => x[2] != null);
+  const r = cldRelease(c, today, th);
+  let h = '';
+  if (hasParts) h += `<div class="cld-parts">${parts.map(([k, l, v, sub]) => `<div><span class="mu"><i class="cld-dot ${k}"></i>${l}</span><b>${cldF(v, 2)}</b><small class="mu">${esc(sub)}</small></div>`).join('')}</div>`;
+  if (r) {
+    const max = Math.max(0.3, ...r.days.map(x => x.v));
+    const from = dPlus(today, -31);
+    const cols = []; for (let n = 31; n >= 1; n--) { const d = dPlus(today, -n); const v = (r.days.find(x => x.d === d) || {}).v; cols.push({ d, v }); }
+    h += `<div class="mu" style="font-size:12.5px">Обработка и трафик по дням</div>
+      <div class="cld-days">${cols.map(x => `<i class="${x.v == null ? 'na' : x.v >= 1 ? 'hi' : ''}" style="height:${x.v == null ? 3 : Math.max(3, Math.round(x.v / max * 56))}px" title="${dShort(x.d)}: ${x.v == null ? '—' : cldF(x.v, 2)}"></i>`).join('')}</div>
+      <div class="bar mu" style="justify-content:space-between;font-size:11.5px;margin-top:-4px"><span>${dShort(dPlus(from, 1))}</span><span>${dShort(dPlus(today, -1))}</span></div>
+      <div class="cld-rel">
+        <div><span>Завтра освободится ≈ <b>${cldF(r.tomorrow, 2)}</b> кред.</span></div>
+        <div><span>За 7 дней освободится ≈ <b>${cldF(r.week, 1)}</b> кред.${r.weekPct != null ? ` → станет ≈ ${cldF(r.weekPct, 0)}%` : ''}</span></div>
+        ${r.best ? `<div><span>Больше всего — ${dShort(r.best.on)}: ≈ <b>${cldF(r.best.v, 1)}</b> кред. (расход за ${dShort(r.best.day)})</span></div>` : ''}
+        ${c.active ? (r.eta == null ? '' : r.eta === 0 ? `<div class="er-t"><span>Порог ${th}% уже достигнут</span></div>` : `<div class="wa-t"><span>При темпе последних дней (≈ ${cldF(r.pace, 1)} кред./день) порог ${th}% — примерно через ${r.eta} дн.</span></div>`)
+                   : `<div class="mu"><span>Новые фото сюда не идут — расход будет только снижаться</span></div>`}
+      </div>`;
+  } else if (c.checked_at && !c.error) h += `<div class="mu" style="font-size:12.5px">История по дням появится после следующей проверки</div>`;
+  return h;
+}
 function cloudsHtml(d) {
   const st = d.settings || { threshold: 70, auto: true }, th = num(st.threshold) || 70;
   const cl = d.clouds || [];
@@ -2188,11 +2258,16 @@ function cloudsHtml(d) {
         <div><b class="mono" style="font-size:17px">${esc(c.cloud)}</b> ${c.label ? `<span class="mu" data-noi18n>${esc(c.label)}</span>` : ''}
           ${c.active ? '<span class="pill ok">активное — сюда идут новые фото</span>' : ''}</div>
         <span class="mu mono" style="font-size:12px">ключ …${esc(c.key_tail || '')}</span></div>
-      <div class="cld-bar" title="${p == null ? '' : esc(p + '%')}"><i class="${cls}" style="width:${p == null ? 0 : p}%"></i><s style="left:${th}%"></s></div>
+      <div class="cld-bar" title="${p == null ? '' : esc(p + '%')}">${(() => {
+        const pt = c.parts || {}, lim = cldN(c.limit) || 25, seg = [['k-st', cldN(pt.storage_cr)], ['k-tr', cldN(pt.transf_cr)], ['k-bw', cldN(pt.bw_cr)]];
+        if (p == null || seg.some(x => x[1] == null)) return `<i class="${cls}" style="width:${p == null ? 0 : p}%"></i>`;
+        let left = 0; return seg.map(([k, v]) => { const w = Math.min(100 - left, v / lim * 100); const h = `<i class="seg ${k}" style="left:${left}%;width:${w}%"></i>`; left += w; return h; }).join('');
+      })()}<s style="left:${th}%"></s></div>
       <div class="bar" style="justify-content:space-between;font-size:13.5px">
         <span>${p == null ? '<span class="mu">расход ещё не проверялся</span>' : `<b>${esc(String(c.used))} из ${esc(String(c.limit || 25))} кредитов</b> <span class="pill ${cls}">${esc(String(p))}%</span>`}</span>
         <span class="mu">фото в облаке: ${num(c.photos)}</span></div>
       ${c.error ? `<div class="err" style="margin:0">${esc(c.error)}</div>` : ''}
+      ${cldDetails(c, d.today, th)}
       <div class="mu" style="font-size:12.5px">${c.usage_day ? 'Cloudinary посчитал на ' + esc(c.usage_day) + ' · ' : ''}${c.checked_at ? 'проверено ' + esc(fmtDate(c.checked_at)) : 'не проверено'}</div>
       <div class="bar">${c.active ? '' : `<button class="btn sm pri" type="button" data-cact="activate" data-c="${esc(c.cloud)}"${c.error || !c.checked_at ? ' disabled title="Сначала нажмите «Проверить»"' : ''}>Сделать активным</button>`}
         <button class="btn sm" type="button" data-ccheck="${esc(c.cloud)}">Проверить</button>
