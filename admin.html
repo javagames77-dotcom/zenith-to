@@ -197,6 +197,12 @@ body.need-auth .top, body.need-auth .layout { display: none; }
 .sortable:hover { color: var(--tx); }
 .sortable .ar { color: var(--or); }
 td.ck, th.ck { width: 34px; padding-right: 0; }
+/* таблица товаров задания: ширина колонок задана, длинное название переносится — таблица помещается в экран без прокрутки вбок */
+table.ti { table-layout: fixed; min-width: 940px; }
+table.ti td { overflow-wrap: anywhere; }
+table.ti td.nw { white-space: normal; }
+table.ti .pill { white-space: normal; }
+table.ti .thumbs { flex-wrap: wrap; }
 td.ck input, th.ck input { width: 17px; height: 17px; cursor: pointer; accent-color: var(--or); }
 .bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--or-soft); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
 .inav { display: flex; gap: 8px; align-items: center; }
@@ -258,7 +264,8 @@ tr.day td { background: var(--chip); font-weight: 700; font-size: 12.5px; paddin
   .top .who { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .top .gs { width: 100%; order: 9; }
   .hd .bar { width: 100%; }
-  .tw table { min-width: 720px; }   /* таблицы листаются вбок внутри рамки, а не сжимаются */
+  .tw table { min-width: 720px; }
+  .tw table.ti { min-width: 940px; }   /* таблицы листаются вбок внутри рамки, а не сжимаются */
   .side .ver { flex: none; align-self: center; padding: 0 8px; }
   .split { grid-template-columns: 1fr; }
   main { padding: 16px 14px 40px; }
@@ -793,7 +800,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a34';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a36';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1341,7 +1348,7 @@ async function viewTask(id) {
       <button class="btn sm" type="button" data-bulk="absent">Нет на приёмке</button>
       <button class="btn sm" type="button" data-bulk="todo">Вернуть в работу</button>
       <button class="btn sm" type="button" id="bulk-clear">Снять выбор</button></div>
-    <div class="tw"><table><thead><tr><th class="ck"><input type="checkbox" id="ck-all" aria-label="Выбрать все"></th><th>№</th><th>Артикул · код 1С</th><th>Ячейка</th><th>Номенклатура</th><th>Фото</th><th>Статус и флаги</th></tr></thead><tbody id="items"></tbody></table></div>`;
+    <div class="tw"><table class="ti"><colgroup><col style="width:40px"><col style="width:40px"><col style="width:160px"><col style="width:140px"><col><col style="width:236px"><col style="width:160px"></colgroup><thead><tr><th class="ck"><input type="checkbox" id="ck-all" aria-label="Выбрать все"></th><th>№</th><th>Артикул · код 1С</th><th>Ячейка</th><th>Номенклатура</th><th>Фото</th><th>Статус и флаги</th></tr></thead><tbody id="items"></tbody></table></div>`;
   const body = $('#items');
   const picked = new Set();
   let shown = [];
