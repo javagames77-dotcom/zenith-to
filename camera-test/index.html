@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<script>if(!/\/$|\.html$/.test(location.pathname))location.replace(location.pathname+'/'+location.search+location.hash)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Зеніт-Авто.фото — тест фотоаппарата</title>
+<meta name="theme-color" content="#F38435">
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light; --bg:#f7f7f8; --sf:#fff; --chip:#f1f2f4; --bd:#e7e7ea; --tx:#111318; --mu:#6b7280; --or:#F38435; --ok:#15803d; --ok-bg:#e8f6ee; --er:#b42318; --er-bg:#fdecec; --wa:#9a4208; --wa-bg:#fff1e6; }
+*,*::before,*::after { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--tx); font:15px/1.45 "Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+button,select,input { font:inherit; color:inherit; }
+.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--sf); border-bottom:1px solid var(--bd); min-height:54px; }
+.top .logo svg { height:26px; width:auto; display:block; }
+.top .ttl { font-weight:700; font-size:16px; min-width:0; } .top .ttl span { color:var(--or); }
+.chip { margin-left:auto; flex:none; border-radius:999px; padding:4px 10px; font-size:12.5px; font-weight:600; background:var(--chip); color:var(--mu); }
+.chip.ok { background:var(--ok-bg); color:var(--ok); } .chip.er { background:var(--er-bg); color:var(--er); } .chip.wa { background:var(--wa-bg); color:var(--wa); }
+main { max-width:1100px; margin:0 auto; padding:14px; display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+@media (min-width:900px) { main { grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start; } .wide { grid-column:1/-1; } }
+.col { display:grid; gap:12px; min-width:0; }
+.card { background:var(--sf); border:1px solid var(--bd); border-radius:14px; padding:12px 14px; min-width:0; }
+h2 { font-size:16px; margin:0 0 8px; }
+.mu { color:var(--mu); font-size:13.5px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px; padding:0 12px; border-radius:12px; border:1px solid var(--bd); background:var(--sf); font-weight:600; cursor:pointer; text-decoration:none; color:var(--tx); }
+.btn.pri { background:var(--or); border-color:var(--or); font-weight:700; } .btn.big { min-height:58px; font-size:17px; }
+.btn:disabled { opacity:.5; cursor:default; }
+.btn:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid var(--or); outline-offset:2px; }
+.btn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.msg { border-radius:12px; padding:10px 12px; background:var(--er-bg); color:var(--er); } .msg b { display:block; } .msg.ok { background:var(--ok-bg); color:var(--ok); } .msg.wa { background:var(--wa-bg); color:var(--wa); }
+.view { position:relative; aspect-ratio:3/2; max-height:62vh; width:100%; background:#16181d; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; margin-bottom:8px; }
+.view canvas { width:100%; height:100%; object-fit:contain; display:block; } .view p { position:absolute; margin:0; padding:0 20px; text-align:center; color:#c9ced8; }
+.fps { position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.55); color:#fff; border-radius:999px; padding:2px 9px; font-size:12px; }
+.chk { display:flex; gap:10px; align-items:center; min-height:40px; cursor:pointer; } .chk input { width:20px; height:20px; accent-color:var(--or); flex:none; }
+.set { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 12px; align-items:center; }
+select { width:100%; min-height:44px; border:1px solid var(--bd); border-radius:10px; background:var(--sf); padding:0 8px; font-size:16px; }
+.shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+.shot { border:1px solid var(--bd); border-radius:12px; overflow:hidden; font-size:13px; } .shot img { width:100%; aspect-ratio:3/2; object-fit:contain; background:var(--chip); display:block; } .shot div { padding:8px 10px; } .shot a { color:var(--wa); font-weight:600; }
+#log { margin:0; max-height:260px; overflow:auto; background:var(--chip); border-radius:10px; padding:10px; font:12.5px/1.5 "PT Mono",ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.gap { display:grid; gap:8px; }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="logo" viewBox="0 0 384 462"><g transform="translate(0,473) scale(0.1,-0.1)"><path fill="#000000" d="M1415 3698 c-3 -29 -15 -116 -26 -192 -11 -76 -18 -141 -15 -143 2 -2 33 4 69 13 l66 16 -17 26 c-27 42 -23 136 9 194 l27 46 -27 24 c-14 13 -38 34 -52 46 l-27 24 -7 -54z"></path><path fill="#000000" d="M1174 3567 c-82 -85 -168 -178 -192 -209 l-42 -55 35 -72 36 -72 38 33 c21 18 67 50 102 70 35 20 80 46 100 58 l37 22 21 167 c12 91 24 176 27 189 2 12 0 22 -5 22 -5 0 -76 -69 -157 -153z"></path><path fill="#000000" d="M858 3082 c31 -42 49 -56 54 -40 3 7 -13 26 -35 41 l-39 29 20 -30z"></path><path fill="#000000" d="M727 3023 c-70 -101 -141 -215 -205 -332 l-52 -94 112 7 c62 4 115 9 119 12 14 8 76 130 94 184 10 30 32 85 50 121 l32 66 -45 54 c-24 30 -45 55 -47 57 -2 2 -27 -32 -58 -75z"></path><path fill="#000000" d="M565 2521 l-30 -6 47 -27 c37 -20 54 -25 75 -19 21 6 37 3 61 -12 l33 -19 -3 43 -3 44 -75 2 c-41 0 -88 -2 -105 -6z"></path><path fill="#000000" d="M520 2394 c-52 -14 -112 -29 -132 -35 -31 -8 -41 -17 -58 -56 -55 -126 -166 -460 -156 -470 2 -3 87 61 187 142 l183 147 17 84 c10 47 27 113 38 146 12 34 20 63 18 64 -1 1 -45 -9 -97 -22z"></path><path fill="#000000" d="M700 2393 c-6 -16 -15 -39 -20 -53 -17 -46 -50 -174 -50 -197 0 -22 6 -26 243 -158 l69 -38 -47 69 c-68 99 -120 228 -139 344 -4 20 -15 41 -26 48 -18 11 -21 9 -30 -15z"></path><path fill="#000000" d="M2045 2218 c-48 -76 -142 -194 -243 -306 l-76 -83 26 -52 c14 -29 91 -192 173 -364 l148 -312 95 87 c184 168 413 437 568 667 103 152 197 306 190 312 -5 6 -655 95 -776 108 l-65 6 -40 -63z"></path><path fill="#000000" d="M2941 1972 c-190 -305 -372 -535 -624 -786 -93 -92 -165 -172 -160 -176 4 -4 111 -81 236 -170 l228 -161 67 59 c108 96 293 291 382 402 103 130 201 276 290 432 l70 122 -33 36 c-18 19 -98 105 -177 190 -78 85 -153 165 -165 178 l-22 23 -92 -149z"></path><path fill="#000000" d="M380 1888 l-202 -162 70 -35 70 -34 166 121 c92 67 170 122 175 122 4 0 46 -27 94 -60 47 -33 88 -60 91 -60 3 0 29 16 57 36 l50 37 -178 98 c-98 54 -181 99 -184 99 -4 0 -98 -73 -209 -162z"></path><path fill="#000000" d="M707 1763 c15 -98 18 -102 173 -205 80 -53 148 -97 152 -97 3 -1 4 7 2 17 -2 9 -5 35 -7 57 -2 22 -6 45 -10 52 -10 16 -293 213 -306 213 -6 0 -7 -15 -4 -37z"></path><path fill="#000000" d="M370 1632 l-215 -158 -18 -84 c-20 -94 -36 -392 -20 -375 6 6 123 145 261 311 l251 300 -14 49 c-8 26 -15 63 -15 82 0 18 -3 33 -7 33 -5 -1 -105 -72 -223 -158z"></path><path fill="#000000" d="M1437 1604 c-72 -48 -207 -118 -266 -139 l-36 -12 -154 -502 c-85 -276 -152 -504 -148 -507 9 -9 236 52 343 92 155 57 435 201 510 262 l21 17 -97 405 c-53 223 -98 410 -101 417 -2 8 -28 -4 -72 -33z"></path><path fill="#000000" d="M1632 1589 c3 -8 45 -183 93 -389 72 -305 93 -378 109 -390 35 -25 390 -252 403 -257 6 -3 -22 94 -63 214 -55 160 -82 223 -99 238 -22 18 -71 113 -180 351 -30 66 -40 76 -136 151 -123 94 -134 102 -127 82z"></path><path fill="#000000" d="M427 1218 l-269 -322 27 -13 c24 -13 28 -12 44 9 10 13 119 158 241 323 122 165 227 306 233 313 5 6 6 12 1 12 -5 0 -130 -145 -277 -322z"></path><path fill="#000000" d="M463 1118 c-148 -200 -272 -368 -276 -375 -12 -20 31 -92 89 -150 38 -38 80 -66 139 -94 47 -22 93 -39 102 -37 11 2 75 150 209 483 l192 480 -49 7 c-27 5 -67 17 -89 28 -22 11 -41 20 -44 20 -2 0 -125 -163 -273 -362z"></path><path fill="#000000" d="M832 922 c-105 -262 -194 -484 -197 -492 -4 -11 10 -23 51 -43 31 -15 57 -27 59 -25 5 6 305 995 305 1005 0 6 -6 15 -13 21 -10 9 -52 -87 -205 -466z"></path><path fill="#000000" d="M1635 640 c-71 -44 -186 -105 -255 -136 -112 -51 -346 -133 -425 -150 -27 -5 -8 -17 185 -114 l215 -109 75 5 c167 11 359 60 555 143 100 43 270 131 262 136 -14 12 -464 298 -472 301 -5 1 -68 -33 -140 -76z"></path><path fill="#000000" d="M310 488 c29 -24 494 -254 654 -322 204 -87 159 -55 -109 78 -148 74 -312 149 -364 168 -52 18 -120 47 -150 65 -34 20 -46 25 -31 11z"></path><path fill="#F38435" d="M3515 4609 c-185 -32 -358 -85 -478 -145 -195 -98 -377 -307 -572 -658 -21 -38 -76 -151 -121 -250 -70 -152 -87 -180 -106 -182 -13 -1 -61 -5 -108 -8 l-86 -5 -40 52 c-22 29 -67 75 -101 102 l-60 50 214 318 c118 175 223 337 233 360 37 80 18 170 -42 207 -46 28 -89 26 -393 -15 -368 -50 -391 -54 -426 -78 -57 -39 -74 -71 -74 -142 0 -54 4 -68 23 -87 30 -31 87 -31 327 -2 104 12 191 21 193 19 2 -2 -155 -249 -315 -492 -42 -65 -63 -114 -63 -149 0 -40 29 -93 66 -118 l33 -22 -102 -23 c-235 -52 -356 -110 -473 -226 -86 -85 -131 -154 -181 -275 -46 -113 -65 -210 -65 -335 -1 -234 81 -430 239 -575 119 -109 283 -169 427 -156 69 6 156 25 156 33 0 2 -5 13 -11 24 -9 17 1 32 77 112 110 116 223 257 293 367 30 47 54 86 55 86 1 1 26 -2 56 -6 46 -7 57 -5 70 9 8 10 94 153 190 318 l175 301 45 6 c25 3 118 8 207 12 l161 7 -119 -364 c-65 -199 -116 -365 -114 -368 3 -2 80 -14 171 -27 152 -21 169 -25 195 -50 16 -15 30 -26 32 -23 2 2 65 182 140 399 75 217 141 409 147 426 l11 31 145 7 c168 8 230 26 289 83 72 70 93 158 55 241 -15 34 -29 47 -66 63 -42 19 -58 20 -165 14 l-119 -7 16 43 c9 24 83 238 166 474 122 347 151 441 152 487 1 69 -20 103 -84 136 -55 28 -122 28 -275 1z m-195 -456 c0 -5 -55 -168 -122 -364 l-122 -355 -174 -13 c-96 -6 -176 -10 -178 -8 -8 8 267 533 304 581 20 27 62 66 92 86 78 53 200 97 200 73z m-1430 -1074 c60 -9 190 -60 190 -74 0 -3 -71 -128 -159 -278 -87 -150 -178 -306 -202 -347 -49 -86 -118 -159 -179 -190 -24 -12 -69 -25 -100 -27 -73 -7 -144 23 -201 84 -112 122 -129 314 -43 494 46 96 81 137 173 207 147 111 342 160 521 131z"></path><path fill="#F38435" d="M3190 2114 c0 -9 294 -324 302 -324 15 0 61 82 68 118 3 20 2 57 -2 82 -9 54 -57 103 -115 119 -39 11 -253 15 -253 5z"></path></g></symbol></svg><header class="top"><span class="logo"><svg viewBox="0 0 384 462" role="img" aria-label="Зеніт-Авто"><use href="#logo"/></svg></span>
+  <div class="ttl">Зеніт-Авто<span>.фото</span> · тест камеры</div><div class="chip" id="chip" role="status">загрузка</div></header>
+<main>
+  <div class="wide gap">
+    <div class="msg" id="msg" hidden role="alert"></div>
+    <div class="card gap" id="join">
+      <div id="hint" class="mu">Включите фотоаппарат, соедините кабелем и нажмите кнопку. В окне выберите камеру.</div>
+      <button class="btn pri big" id="connect" type="button" disabled><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Подключить камеру</button>
+    </div>
+  </div>
+  <div class="col">
+    <section class="card"><h2>Живой экран</h2>
+      <div class="view"><canvas id="cv" width="640" height="424"></canvas><p id="cvtext">Живой экран выключен</p><span class="fps" id="fps" hidden></span></div>
+      <div class="row2"><button class="btn" id="live" type="button" disabled>Включить экран</button><button class="btn" id="focus" type="button" disabled>Сфокусировать</button></div>
+    </section>
+    <section class="card gap"><h2 style="margin:0">Съёмка</h2>
+      <button class="btn pri big" id="shoot" type="button" disabled><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Снять</button>
+      <button class="btn" id="series" type="button" disabled>Серия 10 кадров</button>
+      <label class="chk"><input type="checkbox" id="af" checked>Автофокус перед снимком</label>
+      <label class="chk"><input type="checkbox" id="pause" checked>Гасить живой экран на время снимка</label>
+      <div class="msg ok" id="result" hidden role="status"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card"><h2>Настройки камеры</h2><div class="set" id="sets"><span class="mu" style="grid-column:1/-1">Появятся после подключения</span></div></section>
+    <section class="card gap"><h2 style="margin:0">Журнал</h2><pre id="log" tabindex="0"></pre>
+      <div class="row2"><button class="btn" id="copy" type="button">Скопировать журнал</button><button class="btn" id="clear" type="button">Очистить</button></div></section>
+  </div>
+  <section class="card wide"><h2>Снимки <span class="mu" id="cnt"></span></h2><div class="shots" id="shots"><span class="mu">Пока нет</span></div></section>
+</main>
+<script type="module" src="./app.js?v=1"></script>
+</body>
+</html>
