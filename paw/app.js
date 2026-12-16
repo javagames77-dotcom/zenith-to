@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v28';
+const APP_VERSION = 'v29';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -306,6 +306,41 @@ I18N_RX.push(
   [/^(.+): \+(\d+) (товар|товара|товаров)$/, (m, pl) => `${I18N.tr(m[1])}: +${m[2]} ${pl(+m[2], 'товар', 'товари', 'товарів')}`],
   [/^Ошибка приложения: (.+)$/, m => `Помилка застосунку: ${m[1]}`],
   [/^Обновите страницу\. Если повторяется — пришлите скриншот\.$/, () => 'Оновіть сторінку. Якщо повторюється — надішліть знімок екрана.']
+);
+
+// ─── v29: фотоаппарат по USB и установка ───
+Object.assign(I18N_UK, {
+  'Фотоаппарат': 'Фотоапарат', 'готов': 'готовий', 'получаю кадр…': 'отримую кадр…', 'подключаю…': 'підключаю…', 'Подключаю фотоаппарат': 'Підключаю фотоапарат',
+  'Нет связи с камерой': 'Немає зв’язку з камерою', 'проверьте кабель': 'перевірте кабель', 'Фотоаппарат не подключён': 'Фотоапарат не підключено', 'подключить': 'підключити', 'повторить': 'повторити',
+  'Снимайте кнопкой на фотоаппарате': 'Знімайте кнопкою на фотоапараті', 'Первое фото — этикетка коробки': 'Перше фото — етикетка коробки', 'Телефоном': 'Телефоном', 'Последний кадр': 'Останній кадр',
+  'подключён': 'підключено', 'не подключён': 'не підключено', 'нет связи': 'немає зв’язку', 'Подключается сам, когда вставлен кабель.': 'Підключається сам, коли вставлено кабель.',
+  'Подключить фотоаппарат': 'Підключити фотоапарат', 'Подключить другой фотоаппарат': 'Підключити інший фотоапарат', 'Скопировать журнал камеры': 'Скопіювати журнал камери', 'Журнал скопирован': 'Журнал скопійовано',
+  'Включите фотоаппарат, вставьте кабель и нажмите кнопку. Камеру нужно выбрать один раз.': 'Увімкніть фотоапарат, вставте кабель і натисніть кнопку. Камеру треба вибрати один раз.',
+  'Камера не выбрана. Если её нет в списке, проверьте кабель и что она включена': 'Камеру не вибрано. Якщо її немає у списку, перевірте кабель і чи вона ввімкнена',
+  'Камеру занимает другая программа или вкладка. Закройте её, выключите и включите камеру': 'Камеру зайняла інша програма або вкладка. Закрийте її, вимкніть і ввімкніть камеру',
+  'Нет разрешения на камеру. Выдерните и вставьте кабель, на вопрос телефона нажмите «ОК»': 'Немає дозволу на камеру. Вийміть і вставте кабель, на запит телефона натисніть «ОК»',
+  'Камера не отвечает. Выключите и включите её': 'Камера не відповідає. Вимкніть і ввімкніть її', 'Фотоаппарат подключён': 'Фотоапарат підключено',
+  'Кадр без товара сохранён': 'Кадр без товару збережено', 'Не удалось сохранить кадр. Он остался на карте фотоаппарата': 'Не вдалося зберегти кадр. Він залишився на карті фотоапарата',
+  'Камера снимает не в JPEG. В меню камеры выберите качество JPEG': 'Камера знімає не в JPEG. У меню камери виберіть якість JPEG',
+  'Фото без товара': 'Фото без товару', 'Разобрать': 'Розібрати', 'Сняты, когда карточка товара была закрыта. Лишние можно снять с выбора касанием.': 'Зняті, коли картку товару було закрито. Зайві можна зняти з вибору дотиком.',
+  'Откройте товар, к которому они относятся, и нажмите «Разобрать» ещё раз.': 'Відкрийте товар, до якого вони належать, і натисніть «Розібрати» ще раз.',
+  'Или выберите товар здесь:': 'Або виберіть товар тут:', 'Удалить выбранные': 'Видалити вибрані', 'Удалить выбранные фото с телефона? На карте фотоаппарата они останутся.': 'Видалити вибрані фото з телефона? На карті фотоапарата вони залишаться.',
+  'Выберите хотя бы одно фото': 'Виберіть хоча б одне фото', 'Фото добавлены к товару': 'Фото додано до товару',
+  'Установить приложение': 'Встановити застосунок', 'Установите приложение': 'Встановіть застосунок', 'Один раз — и оно всегда под рукой на экране телефона.': 'Один раз — і він завжди під рукою на екрані телефона.',
+  'бесплатно · без Google Play': 'безкоштовно · без Google Play', 'Проверяем телефон…': 'Перевіряємо телефон…', 'Готово!': 'Готово!', 'Найдите на экране телефона значок «Зеніт фото» и откройте его.': 'Знайдіть на екрані телефона значок «Зеніт фото» й відкрийте його.',
+  'Откройте значок «Зеніт фото»': 'Відкрийте значок «Зеніт фото»', 'Похоже, приложение уже установлено. Найдите значок на экране телефона.': 'Схоже, застосунок уже встановлено. Знайдіть значок на екрані телефона.',
+  'Нет значка? Меню ⋮ → «Установить приложение».': 'Немає значка? Меню ⋮ → «Встановити застосунок».', 'Откройте в Chrome': 'Відкрийте в Chrome', 'Открыть в Chrome': 'Відкрити в Chrome',
+  'Приложение ставится через Chrome. Нажмите кнопку — страница откроется в нём.': 'Застосунок встановлюється через Chrome. Натисніть кнопку — сторінка відкриється в ньому.',
+  'Скопировать ссылку': 'Скопіювати посилання', 'Добавьте на экран': 'Додайте на екран', 'Chrome не найден. Сделайте так в этом браузере:': 'Chrome не знайдено. Зробіть так у цьому браузері:',
+  'Нажмите меню ⋮ (вверху или внизу)': 'Натисніть меню ⋮ (вгорі або внизу)', '«Установить» или «Добавить на главный экран»': '«Встановити» або «Додати на головний екран»',
+  'Нажмите «Поделиться» внизу Safari (квадрат со стрелкой)': 'Натисніть «Поділитися» внизу Safari (квадрат зі стрілкою)', 'Выберите «На экран „Домой“»': 'Виберіть «На початковий екран»',
+  'Откройте в Safari': 'Відкрийте в Safari', 'Здесь установка недоступна. Нажмите «⋯» или значок компаса → «Открыть в Safari».': 'Тут встановлення недоступне. Натисніть «⋯» або значок компаса → «Відкрити в Safari».', 'Продолжить в браузере': 'Продовжити в браузері'
+});
+I18N_RX.push(
+  [/^№ (\d+)$/, m => `№ ${m[1]}`],
+  [/^Фото без товара: (\d+)$/, m => `Фото без товару: ${m[1]}`],
+  [/^Добавить к (.+)$/, m => `Додати до ${m[1]}`],
+  [/^У товара есть место только для (\d+) фото$/, m => `У товару є місце лише для ${m[1]} фото`]
 );
 
 // ─── Язык интерфейса: украинский / русский ───────────────
@@ -747,6 +782,7 @@ async function viewTasks() {
   app.innerHTML = `
     <div class="stack">
       <div><h1>Задания</h1><div class="sub">${S.online ? 'Выберите задание для съёмки' : 'Нет сети — показаны сохранённые задания'}</div></div>
+      ${Dslr.slot()}
       ${open.length ? `<div class="list">${open.map(t => {
         const total = num(t.items_total), done = num(t.items_done);
         const canDel = t.source === 'intake' && !num(t.photos_stored) && !num(t.photos_pending) && !S.queue.some(q => num(q.task_id) === num(t.id));
@@ -759,7 +795,7 @@ async function viewTasks() {
     <div class="fabs">
       <button class="fab" type="button" id="add-new" aria-label="Новая приёмка" title="Новая приёмка">${icon('plus', 28)}</button>
     </div>`;
-  Pull.on(viewTasks);
+  Pull.on(viewTasks); Dslr.paint();
   $('#add-new').onclick = openIntakeStart;
   app.querySelectorAll('.sw').forEach(swipeDelete);
 }
@@ -783,6 +819,7 @@ async function viewTask(id) {
   header({ back: '#tasks', title: d.task.title });
   app.innerHTML = `
     <div class="stack">
+      ${Dslr.slot()}
       <div class="card">
         <div class="count"><span class="mu">Снято товаров</span><b>${done} / ${items.length}</b></div>
         <div class="prog" style="margin-top:8px"><i style="width:${items.length ? Math.round(done / items.length * 100) : 0}%"></i></div>
@@ -836,7 +873,7 @@ async function viewTask(id) {
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { taskSort = b.dataset.s; try { localStorage.setItem('zf-sort', taskSort); } catch (_) {} draw(); });
   $('#search').oninput = e => { taskSearch = e.target.value; draw(); };
   $('#scan').onclick = () => { location.hash = '#scan-' + num(d.task.id); };
-  Pull.on(() => viewTask(id));
+  Pull.on(() => viewTask(id)); Dslr.paint();
   draw();
   loadSite(id).then(ch => { if (ch && location.hash === '#task-' + num(id)) draw(true); });
 }
@@ -859,6 +896,7 @@ function drawItem(taskId, itemId) {
   const local = queueFor(it.id);
   const n = server.length + local.length;
   const pct = Math.min(100, Math.round(n / MIN_PHOTOS * 100));
+  const usb = Dslr.on();                       // подключён фотоаппарат: снимаем им, телефон — запасной
   const tiles = [
     ...server.map(p => ({ src: thumb(p.file_url), big: bigPhoto(p.file_url), cap: p.file_name || '', badge: '', cls: '' })),
     ...local.map(q => ({ src: localSrc(q), big: localSrc(q), cap: '', badge: q.status === 'rejected' ? 'ошибка' : q.status === 'sending' ? 'отправка…' : 'в очереди', cls: q.status === 'rejected' ? 'er' : '' }))
@@ -870,6 +908,7 @@ function drawItem(taskId, itemId) {
         <div class="sub">${esc(it.name || '')}</div>
         <div class="sub mono" style="font-size:12.5px">код 1С ${esc(it.code_1c)}${it.row_no ? ' · № ' + esc(it.row_no) : ''}</div>
       </div>
+      ${Dslr.slot()}${usb ? Dslr.hero(it, n) : ''}
       ${(sp => sp ? sitePhotosHtml(sp.photo_count, sp.photos) : '')(sitePh(taskId, it))}
       <div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">Ячейка на складе</span><b class="mono" style="font-size:20px">${it.cell ? esc(it.cell) : '—'}</b></div>
       ${it.status === 'done' ? '<div class="info">Товар отмечен снятым. Можно доснять фото.</div>' : it.status === 'absent' ? '<div class="note">Отмечено: нет на приёмке.</div>' : ''}
@@ -877,10 +916,10 @@ function drawItem(taskId, itemId) {
         <div class="count"><span class="mu">Снято</span><b>${n} <span class="mu" style="font-size:14px;font-weight:400">· минимум ${MIN_PHOTOS}, максимум ${MAX_PHOTOS}</span></b></div>
         <div class="prog" style="margin-top:8px"><i style="width:${pct}%"></i></div>
       </div>
-      ${n === 0 ? '<div class="info">Первое фото — этикетка коробки, чтобы было видно артикул.</div>' : ''}
+      ${n === 0 && !usb ? '<div class="info">Первое фото — этикетка коробки, чтобы было видно артикул.</div>' : ''}
       <div class="grid">
         ${tiles.map((t, k) => `<div class="ph ${k === 0 ? 'first' : ''}" data-pv="${k}" role="button" tabindex="0" aria-label="Открыть фото ${k + 1}"><img src="${esc(t.src)}" alt="Фото ${k + 1}" loading="lazy"><span class="n">${k + 1}</span>${t.badge ? `<span class="b ${t.cls}">${t.badge}</span>` : ''}</div>`).join('')}
-        ${n < MAX_PHOTOS ? `<button class="add" type="button" id="add-tile" aria-label="Снять фото"><span>+</span>Снять</button>` : ''}
+        ${n < MAX_PHOTOS && !usb ? `<button class="add" type="button" id="add-tile" aria-label="Снять фото"><span>+</span>Снять</button>` : ''}
       </div>
       ${local.some(q => q.status === 'rejected') ? `<div class="err">Часть фото сервер не принял: ${esc(local.find(q => q.status === 'rejected').error || '')}. Переснимите их.</div>` : ''}
       <div>
@@ -891,10 +930,11 @@ function drawItem(taskId, itemId) {
     </div>
     <div class="dock"><div class="in-dock">
       <div class="row2">
-        <button class="btn pri big" type="button" id="shoot" ${n >= MAX_PHOTOS ? 'disabled' : ''}>Снять фото</button>
-        <button class="btn big" type="button" id="done">${n >= MIN_PHOTOS ? 'Готово' : 'Готово · ' + n + '/' + MIN_PHOTOS}</button>
+        <button class="btn ${usb ? '' : 'pri '}big" type="button" id="shoot" ${n >= MAX_PHOTOS ? 'disabled' : ''}>${usb ? icon('phone') + '<span>Телефоном</span>' : 'Снять фото'}</button>
+        <button class="btn ${usb ? 'pri ' : ''}big" type="button" id="done">${n >= MIN_PHOTOS ? 'Готово' : 'Готово · ' + n + '/' + MIN_PHOTOS}</button>
       </div>
     </div></div>`;
+  Dslr.paint();
   const shoot = () => takePhoto(taskId, it, n);
   $('#shoot').onclick = shoot;
   if ($('#add-tile')) $('#add-tile').onclick = shoot;
@@ -1670,6 +1710,7 @@ const ADMIN_URL = 'https://zenith-to.onrender.com/admin.html';
 function showLogin(msg) {
   stopScanner();
   Local.stop();
+  if (!msg && Inst.need()) return Inst.show();
   document.body.classList.add('login-on');
   document.title = 'Вход — приложение фотографа';
   $('#top').innerHTML = '';
@@ -1843,9 +1884,11 @@ function openSettings() {
       <div class="sheet-hd"><b id="set-ttl">Настройки</b><button class="icb" type="button" id="set-x" aria-label="Закрыть">${icon('close', 22)}</button></div>
       <div class="set-sec"><div class="set-lbl">${icon('globe', 18)}<span>Язык</span></div><span class="lsw" data-lang-switch></span></div>
       <div class="set-sec"><div class="set-lbl">${icon('sun', 18)}<span>Тема</span></div><span class="lsw" id="set-theme"><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button></span></div>
+      ${Dslr.supported() ? `<div class="set-sec col" id="set-dslr"><div class="set-lbl">${icon('camera', 18)}<span>Фотоаппарат</span></div><div id="dslr-box" style="width:100%"></div></div>` : ''}
       <div class="set-sec col"><div class="set-lbl">${icon('bell', 18)}<span>Уведомления</span></div><div id="push-box" style="width:100%"></div></div>
       <div class="set-sec"><div class="set-lbl">${icon('phone', 18)}<span>Версия приложения</span></div><b class="mono">${APP_VERSION}</b></div>
       <button class="btn" type="button" id="set-reload">${icon('refresh', 18)}<span>Обновить приложение</span></button>
+      ${Inst.can() ? `<button class="btn" type="button" id="set-inst">${icon('phone', 18)}<span>Установить приложение</span></button>` : ''}
       <div class="set-sec"><div class="set-lbl">${icon('user', 18)}<span>Вы вошли как</span></div><b>${esc(Auth.user ? Auth.user.full_name : '')}</b></div>
       <button class="btn" type="button" id="set-out">${icon('logout', 18)}<span>Выйти</span></button>
     </div>`;
@@ -1854,6 +1897,7 @@ function openSettings() {
   const close = () => { closeSettings(); if (back && back.focus) back.focus(); };
   m.onclick = e => { if (e.target === m) close(); };
   $('#set-x').onclick = close;
+  Dslr.box(); if ($('#set-inst')) $('#set-inst').onclick = () => { closeSettings(); Inst.install(); };
   $('#set-out').onclick = async () => { closeSettings(); await logout(); };
   $('#set-reload').onclick = async () => {
     try { const r = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; if (r) await r.update(); } catch (_) {}
@@ -1927,6 +1971,262 @@ async function checkMe() {
   }
 }
 
+// ─── Фотоаппарат по USB (v29) ─────────────────────────────
+// Снимают кнопкой на самом фотоаппарате, кадр сам попадает в открытый товар и дальше идёт обычным путём:
+// очередь на телефоне → /photo/upload. Нет камеры или USB — приложение работает ровно как раньше.
+// Модуль nikon.js загружается, только когда нужен: старым телефонам он не мешает.
+const Dslr = {
+  cam: null, Cls: null, st: 'none', model: '', err: '', busy: false, last: null, prior: null, sn: '', nav: 0, lostAt: -1, target: null, loose: [], lines: [], sending: false,
+  supported() { return !!(navigator.usb && navigator.usb.getDevices); },
+  on() { return this.st === 'on' || this.st === 'rx'; },
+  saved() { try { return JSON.parse(localStorage.getItem('zf_dslr') || 'null'); } catch (_) { return null; } },
+  log(t) { this.lines.push(new Date().toLocaleTimeString('ru-RU') + '  ' + t); if (this.lines.length > 300) this.lines.shift(); },
+
+  // ── запуск и подключение ──
+  async start() {
+    try { const ids = (await cacheGet('loose')) || []; for (const id of ids) { const x = await cacheGet('loose-' + id); if (x) this.loose.push(x); } } catch (_) {}
+    this.paint();
+    if (!this.supported()) return;
+    navigator.usb.addEventListener('connect', e => { if (!e.device || e.device.vendorId === 0x04b0) { this.log('Кабель вставлен'); setTimeout(() => this.auto(), 800); } });
+    navigator.usb.addEventListener('disconnect', e => { if (e.device && e.device.vendorId !== 0x04b0) return; this.log('Кабель выдернут или камера выключена'); if (this.cam) this.cam.lost(e.device); });
+    window.addEventListener('hashchange', () => { this.nav++; this.closeTray(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.auto(); this.awake(); } });
+    window.addEventListener('pagehide', () => { if (this.cam) this.cam.stop().catch(() => {}); });
+    await this.auto();
+  },
+  async load() {
+    if (!this.Cls) this.Cls = (await (new Function('u', 'return import(u)'))(new URL('./nikon.js?v=29', document.baseURI).href)).NikonTether;
+    return this.Cls;
+  },
+  async known() {
+    const all = (await navigator.usb.getDevices()).filter(d => d.vendorId === 0x04b0), s = this.saved();
+    return all.find(d => s && d.serialNumber === s.s) || all[0] || null;
+  },
+  async auto() {
+    if (this.cam || this.busy) return;
+    try { const d = await this.known(); if (d) await this.connect(d); } catch (e) { this.log('Автоподключение: ' + e.message); }
+  },
+  async pick() {                       // только из нажатия: этого требует браузер
+    let dev;
+    try { dev = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x04b0, classCode: 6, subclassCode: 1 }] }); }
+    catch (e) { toast(e.name === 'NotFoundError' ? 'Камера не выбрана. Если её нет в списке, проверьте кабель и что она включена' : e.message, 5000); return; }
+    if (this.cam) { const c = this.cam; await c.stop().catch(() => {}); if (this.cam === c) this.cam = null; }
+    await this.connect(dev);
+  },
+  async connect(dev) {
+    if (this.cam || this.busy) return;
+    this.busy = true; this.set('wait');
+    const sn = dev.serialNumber || dev.productName || '';
+    let err = null, cam = null;
+    try {
+      const Cls = await this.load();
+      for (let n = 0; n < 3; n++) {    // сразу после включения камера может быть ещё не готова
+        cam = new Cls(dev, this.prior && this.sn === sn ? this.prior : null);
+        cam.onlog = t => this.log(t);
+        cam.onstart = (name, how) => { this.target = this.aim(how); this.set('rx'); };
+        cam.onphoto = async (file, i) => { this.log(file.name + ' · ' + Math.round(file.size / 1024) + ' КБ за ' + Math.round(i.ms) + ' мс · ' + i.how); await this.take(file); if (this.cam === cam) this.set('on'); };
+        cam.onskip = () => { this.set('on'); toast('Камера снимает не в JPEG. В меню камеры выберите качество JPEG', 5000); };
+        try { this.model = 'Nikon ' + String(await cam.connect()).replace(/^nikon( dsc)?\s*/i, ''); err = null; break; }
+        catch (e) { err = e; this.log('Попытка ' + (n + 1) + ': ' + (e.kind || e.name) + ' · ' + e.message); await new Promise(r => setTimeout(r, 1200)); if (!(await navigator.usb.getDevices()).includes(dev)) break; }
+      }
+    } catch (e) { err = e; this.log('Модуль камеры: ' + e.message); }
+    this.busy = false;
+    if (err) {
+      this.err = err.kind === 'claim' ? 'Камеру занимает другая программа или вкладка. Закройте её, выключите и включите камеру'
+        : err.kind === 'open' ? 'Нет разрешения на камеру. Выдерните и вставьте кабель, на вопрос телефона нажмите «ОК»' : 'Камера не отвечает. Выключите и включите её';
+      this.set('err'); return;
+    }
+    this.cam = cam; this.sn = sn; this.err = '';
+    try { localStorage.setItem('zf_dslr', JSON.stringify({ m: this.model, s: dev.serialNumber || '' })); } catch (_) {}
+    this.log('Подключено: ' + this.model); this.set('on'); this.awake();
+    cam.watch().catch(e => this.log('Связь потеряна: ' + e.message)).then(async () => {
+      if (this.cam !== cam) return;
+      this.prior = new Set(cam.known); this.lostAt = this.nav; this.cam = null; this.set('lost');
+      await new Promise(r => setTimeout(r, 1500)); await this.auto();
+    }).catch(() => {});
+  },
+  async awake() { try { if (this.on() && navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (_) {} },
+
+  // ── куда положить кадр ──
+  open() { const m = Auth.token && current && location.hash === current.h && current.h.match(/^#item-(\d+)-(\d+)$/); return m ? { t: m[1], i: m[2] } : null; },
+  // снятое без связи кладём в товар, только если его карточка с тех пор не закрывалась
+  aim(how) { return how === 'без связи' && this.lostAt !== this.nav ? null : this.open(); },
+  count(it) { return (it.photos || []).filter(p => p.file_url).length + queueFor(it.id).length; },
+  // Как в prepPhoto: 2400 px по длинной стороне, JPEG 0.9. Кадр всегда альбомный — так, как его видит матрица:
+  // датчик поворота камеры над столом ошибается, а датчик наклона телефона к зеркалке не относится.
+  async prep(file) {
+    const b = await createImageBitmap(await this.noExif(file));
+    const k = Math.min(1, MAX_SIDE / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close();
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); c.width = c.height = 0;
+    if (!out || out.size <= 1000) throw new Error('не удалось сохранить JPEG');
+    return out;
+  },
+  // Убираем из JPEG служебный блок EXIF с меткой поворота (Chrome иначе поворачивает кадр сам)
+  async noExif(file) {
+    const u = new Uint8Array(await file.arrayBuffer()); let p = 2; const keep = [u.subarray(0, 2)];
+    if (u[0] !== 0xFF || u[1] !== 0xD8) return file;
+    while (p + 4 < u.length && u[p] === 0xFF && u[p + 1] !== 0xDA) {
+      const n = 2 + (u[p + 2] << 8 | u[p + 3]); if (u[p + 1] !== 0xE1) keep.push(u.subarray(p, p + n)); p += n;
+    }
+    return new Blob([...keep, u.subarray(p)], { type: 'image/jpeg' });
+  },
+  async take(file) {
+    if (!Auth.token) { this.log('Вход не выполнен, кадр остался на карте'); return; }
+    const t = this.target; this.target = null;
+    try {
+      const blob = await this.prep(file), b64 = await fileToBase64(blob);
+      const q = { photo_uid: uuid(), shot_at: new Date().toISOString(), created: Date.now(), file_base64: b64, type: 'image/jpeg', size: blob.size };
+      const it = t && findItem(t.t, t.i);
+      if (it) {
+        await refreshQueue();
+        const n = this.count(it);
+        if (n >= MAX_PHOTOS) { toast('Уже ' + MAX_PHOTOS + ' фото — это максимум'); return; }
+        await DB.put('queue', { ...q, task_id: num(t.t), item_id: num(it.id), seq: n + 1, status: 'wait' });
+        if (this.last) URL.revokeObjectURL(this.last.url);
+        this.last = { item: num(it.id), n: n + 1, url: URL.createObjectURL(blob) };
+        await refreshQueue(); redrawItemIfOpen({ item_id: it.id }); this.send();
+      } else {
+        await DB.put('cache', q, 'loose-' + q.photo_uid); this.loose.push(q); await this.saveLoose();
+        this.paint(); toast('Кадр без товара сохранён');
+      }
+      vibrate(30);
+    } catch (e) { this.log('Кадр не сохранён: ' + e.message); toast('Не удалось сохранить кадр. Он остался на карте фотоаппарата', 5000); }
+  },
+  saveLoose() { return DB.put('cache', this.loose.map(x => x.photo_uid), 'loose'); },
+  // Серия приходит быстрее, чем отправляется: досылаем, пока очередь убывает
+  async send() {
+    if (this.sending) return; this.sending = true;
+    const left = () => S.queue.filter(q => q.status !== 'rejected').length;
+    try {
+      for (;;) {
+        while (S.syncing) await new Promise(r => setTimeout(r, 200));
+        const seen = new Set(S.queue.map(q => q.photo_uid)); if (!left() || !Auth.token) break;
+        await sync();
+        if (S.queue.some(q => q.status !== 'rejected' && seen.has(q.photo_uid))) break;   // не ушло — повторит обычный таймер
+      }
+    } catch (e) { console.warn('usb send', e); } finally { this.sending = false; }
+  },
+
+  // ── экран ──
+  set(st) {
+    const was = this.on(); this.st = st; this.paint(); this.box();
+    // кнопки в товаре меняются только при подключении и отключении; набранный комментарий не трогаем
+    if (was !== this.on() && this.open() && $('#shoot') && document.activeElement !== $('#comment')) redrawCurrent();
+  },
+  slot() { return '<div id="dslr" hidden></div>'; },
+  bar() {
+    const s = this.saved(), b = (cls, a, c) => `<button type="button" class="camline ${cls}" id="dslr-bar">${icon('camera')}<span>${esc(a)}</span><small>${esc(c)}</small></button>`;
+    if (this.st === 'on' || this.st === 'rx') return `<div class="camline ok">${icon('camera')}<span data-noi18n>${esc(this.model)}</span><small>${this.st === 'rx' ? 'получаю кадр…' : 'готов'}</small></div>`;
+    if (this.st === 'wait') return b('wa', 'Подключаю фотоаппарат', '');
+    if (this.st === 'lost') return b('wa', 'Нет связи с камерой', 'проверьте кабель');
+    if (this.st === 'err') return b('er', this.err, 'повторить');
+    return s && this.supported() ? b('', 'Фотоаппарат не подключён', 'подключить') : '';
+  },
+  paint() {
+    const el = $('#dslr'); if (!el) return;
+    const n = this.loose.length, html = this.bar() + (n ? `<button type="button" class="tray" id="dslr-tray">${icon('box')}<span>${'Фото без товара: ' + n}</span><span>Разобрать</span></button>` : '');
+    el.hidden = !html; el.innerHTML = html;
+    if ($('#dslr-bar')) $('#dslr-bar').onclick = () => this.tap();
+    if ($('#dslr-tray')) $('#dslr-tray').onclick = () => this.tray();
+  },
+  async tap() {
+    if (this.busy || this.cam) return;
+    let d = null; try { d = await this.known(); } catch (_) {}
+    if (d) await this.connect(d); else await this.pick();
+  },
+  hero(it, n) {
+    if (n && this.last && this.last.item === num(it.id)) return `<div class="cam-last"><img src="${this.last.url}" alt="Последний кадр"><span>Последний кадр · № ${this.last.n}</span></div>`;
+    return `<div class="cam-wait">${icon('camera', 34)}<span>Снимайте кнопкой на фотоаппарате</span>${n ? '' : '<span class="mu">Первое фото — этикетка коробки</span>'}</div>`;
+  },
+  box() {                              // раздел в «Настройках»
+    const el = $('#dslr-box'); if (!el) return;
+    const s = this.saved(), name = this.model || (s && s.m) || '';
+    el.innerHTML = (name ? `<div style="display:flex;align-items:center;gap:8px"><b data-noi18n>${esc(name)}</b><span class="pill ${this.on() ? 'ok' : this.st === 'lost' || this.st === 'err' ? 'wa' : ''}" style="margin-left:auto">${this.on() ? 'подключён' : this.st === 'wait' ? 'подключаю…' : this.st === 'lost' ? 'нет связи' : 'не подключён'}</span></div><div class="mu" style="font-size:13.5px;margin:6px 0 10px">Подключается сам, когда вставлен кабель.</div>`
+      : '<div class="mu" style="font-size:13.5px;margin-bottom:10px">Включите фотоаппарат, вставьте кабель и нажмите кнопку. Камеру нужно выбрать один раз.</div>')
+      + `<button class="btn" type="button" id="dslr-pick">${name ? 'Подключить другой фотоаппарат' : 'Подключить фотоаппарат'}</button>${this.lines.length ? '<button class="link" type="button" id="dslr-log" style="margin-top:10px;font-size:13px">Скопировать журнал камеры</button>' : ''}`;
+    $('#dslr-pick').onclick = () => this.pick();
+    if ($('#dslr-log')) $('#dslr-log').onclick = async () => { try { await navigator.clipboard.writeText('Зеніт-Авто.фото ' + APP_VERSION + '\n' + navigator.userAgent + '\n\n' + this.lines.join('\n')); toast('Журнал скопирован'); } catch (e) { toast(e.message); } };
+  },
+
+  // ── фото без товара ──
+  closeTray() { const m = $('#dslr-m'); if (m) { m.remove(); document.body.classList.remove('modal-on'); } },
+  tray() {
+    this.closeTray();
+    const here = this.open(), it = here && findItem(here.t, here.i), tm = !here && current && current.h.match(/^#task-(\d+)$/), d = tm && S.task[tm[1]];
+    const off = new Set(), m = document.createElement('div'); m.className = 'modal on'; m.id = 'dslr-m';
+    const list = d ? (d.items || []).filter(i => i.status === 'todo') : [];
+    m.innerHTML = `<div class="sheet-m" role="dialog" aria-modal="true" aria-label="Фото без товара" tabindex="-1">
+      <div class="sheet-hd"><b>Фото без товара</b><button class="icb" type="button" id="tr-x" aria-label="Закрыть">${icon('close', 22)}</button></div>
+      <div class="mu">Сняты, когда карточка товара была закрыта. Лишние можно снять с выбора касанием.</div>
+      <div class="grid g4">${this.loose.map(x => `<button type="button" class="ph pick" aria-pressed="true" data-u="${esc(x.photo_uid)}"><img src="${localSrc(x)}" alt=""></button>`).join('')}</div>
+      ${it ? `<button class="btn pri big" type="button" id="tr-here">${'Добавить к ' + esc(it.article)}</button>` : `<div class="info">Откройте товар, к которому они относятся, и нажмите «Разобрать» ещё раз.</div>`}
+      ${list.length ? `<div class="mu">Или выберите товар здесь:</div><div class="list">${list.slice(0, 30).map(i => `<button type="button" class="row tray-row" data-i="${num(i.id)}"><span class="a">${esc(i.article)}</span><span class="pill">${this.count(i)} фото</span><span class="n">${esc(i.name || '')}</span></button>`).join('')}</div>` : ''}
+      <button class="btn" type="button" id="tr-del">Удалить выбранные</button></div>`;
+    document.body.appendChild(m); document.body.classList.add('modal-on');
+    m.onclick = e => { if (e.target === m) this.closeTray(); };
+    const chosen = () => this.loose.filter(x => !off.has(x.photo_uid));
+    $('#tr-x').onclick = () => this.closeTray();
+    m.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = b.dataset.u; off.has(u) ? off.delete(u) : off.add(u); b.setAttribute('aria-pressed', String(!off.has(u))); });
+    if (it) $('#tr-here').onclick = () => this.assign(chosen(), here.t, it);
+    m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => this.assign(chosen(), tm[1], findItem(tm[1], b.dataset.i)));
+    $('#tr-del').onclick = async () => { const x = chosen(); if (!x.length) return toast('Выберите хотя бы одно фото'); if (!confirm('Удалить выбранные фото с телефона? На карте фотоаппарата они останутся.')) return; await this.drop(x); this.closeTray(); this.paint(); };
+  },
+  async drop(x) {
+    const u = new Set(x.map(y => y.photo_uid)); this.loose = this.loose.filter(y => !u.has(y.photo_uid)); await this.saveLoose();
+    for (const id of u) await DB.del('cache', 'loose-' + id);
+  },
+  async assign(x, taskId, it) {
+    if (!it) return; if (!x.length) return toast('Выберите хотя бы одно фото');
+    await refreshQueue();
+    const n = this.count(it); if (x.length > MAX_PHOTOS - n) return toast('У товара есть место только для ' + Math.max(0, MAX_PHOTOS - n) + ' фото', 4000);
+    try {
+      const t0 = Date.now(); let k = 0;
+      for (const p of x) { await DB.put('queue', { ...p, created: t0 + k, task_id: num(taskId), item_id: num(it.id), seq: n + ++k, status: 'wait' }); }
+      await this.drop(x);
+    } catch (e) { return toast(e.message, 4000); }
+    this.closeTray(); await refreshQueue(); toast('Фото добавлены к товару');
+    const h = `#item-${num(taskId)}-${num(it.id)}`; if (location.hash === h) redrawCurrent(); else location.hash = h;
+    this.send();
+  }
+};
+
+// ─── Установка приложения (v29) ───────────────────────────
+// Экран показывается вместо входа, если приложение открыто в браузере телефона. Модуль — install.js.
+const Inst = {
+  mode: 'desktop', shown: false,
+  skip() { try { return localStorage.getItem('zf_inst_skip') === '1'; } catch (_) { return false; } },
+  need() { return !!window.PWAInstaller && !this.skip() && !['installed', 'desktop'].includes(PWAInstaller.mode()); },
+  can() { return !!window.PWAInstaller && !['installed', 'desktop', 'checking', 'done'].includes(PWAInstaller.mode()); },
+  install() { if (PWAInstaller.mode() === 'prompt') PWAInstaller.install(); else this.show(true); },
+  on() { if (this.shown && $('#inst')) this.show(this.back); },
+  show(back) {
+    this.shown = true; this.back = !!back;
+    const m = PWAInstaller.mode(); if (m === 'installed') return this.leave();
+    document.body.classList.remove('login-on'); document.title = 'Зеніт-Авто.фото'; $('#top').innerHTML = `<span class="logo"><svg viewBox="0 0 384 462" role="img" aria-label="Зеніт-Авто"><use href="#logo"/></svg></span><span class="ttl">Зеніт-Авто<span>.фото</span></span><span class="lsw" data-lang-switch style="margin-left:auto"></span>`;
+    const H = (t, p) => `<h1>${t}</h1>` + (p ? `<p>${p}</p>` : ''), steps = a => `<ol>${a.map((x, i) => `<li><b>${i + 1}</b><span>${x}</span></li>`).join('')}</ol>`;
+    const copy = '<button class="btn" type="button" id="in-copy">Скопировать ссылку</button>', icon3 = 'Откройте значок «Зеніт фото»';
+    const V = {
+      checking: H('Установите приложение', 'Проверяем телефон…'),
+      prompt: H('Установите приложение', 'Один раз — и оно всегда под рукой на экране телефона.') + `<button class="btn pri big go" type="button" id="in-go"><span>Установить приложение</span></button><div class="mu" style="text-align:center;font-size:13px">бесплатно · без Google Play</div>`,
+      done: H('Готово!', 'Найдите на экране телефона значок «Зеніт фото» и откройте его.'),
+      'open-icon': H(icon3, 'Похоже, приложение уже установлено. Найдите значок на экране телефона.') + '<p>Нет значка? Меню ⋮ → «Установить приложение».</p>',
+      'to-chrome': H('Откройте в Chrome', 'Приложение ставится через Chrome. Нажмите кнопку — страница откроется в нём.') + `<a class="btn pri big go" href="${esc(PWAInstaller.chromeUrl())}">Открыть в Chrome</a>${copy}`,
+      menu: H('Добавьте на экран', 'Chrome не найден. Сделайте так в этом браузере:') + steps(['Нажмите меню ⋮ (вверху или внизу)', '«Установить» или «Добавить на главный экран»', icon3]),
+      ios: H('Установите приложение') + steps(['Нажмите «Поделиться» внизу Safari (квадрат со стрелкой)', 'Выберите «На экран „Домой“»', icon3]),
+      'ios-inapp': H('Откройте в Safari', 'Здесь установка недоступна. Нажмите «⋯» или значок компаса → «Открыть в Safari».') + copy
+    };
+    app.innerHTML = `<div class="inst" id="inst"><img class="ico" src="./icons/icon-192.png" alt="">${V[m] || ''}<button class="link" type="button" id="in-here">Продолжить в браузере</button></div>`;
+    I18N.drawSwitches();
+    if ($('#in-go')) $('#in-go').onclick = () => PWAInstaller.install();
+    if ($('#in-copy')) $('#in-copy').onclick = () => PWAInstaller.copyLink().then(() => toast('Скопировано')).catch(() => {});
+    $('#in-here').onclick = () => { try { localStorage.setItem('zf_inst_skip', '1'); } catch (_) {} this.leave(); };
+  },
+  leave() { this.shown = false; if (Auth.token) route(); else showLogin(); }
+};
+if (window.PWAInstaller) PWAInstaller.init({ onChange: () => Inst.on() });
+
 // ─── запуск ───────────────────────────────────────────────
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1941,4 +2241,5 @@ I18N.start();
     sync().catch(() => {});
     Push.refresh();
   }
+  Dslr.start().catch(e => console.warn('usb', e));
 })();

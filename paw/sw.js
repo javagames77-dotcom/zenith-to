@@ -3,15 +3,15 @@
 // Чтение из n8n (GET): всегда в сеть; без сети — ответ с маркером X-ZF-Offline.
 // Отправка (POST) идёт мимо service worker.
 // Push: показ уведомления и переход к заданию/товару по нажатию.
-const CACHE = 'zf-pwa-v28';
-const SHELL = ['./', './index.html', './app.js?v=28', './manifest.json', './vendor/zxing-reader.js', './vendor/zxing_reader.wasm',
+const CACHE = 'zf-pwa-v29';
+const SHELL = ['./', './index.html', './app.js?v=29', './install.js?v=29', './nikon.js?v=29', './manifest.json', './vendor/zxing-reader.js', './vendor/zxing_reader.wasm',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith(CACHE.replace(/v\d+$/, ''))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

@@ -218,6 +218,27 @@ span.ok { color: var(--ok); } span.wa { color: var(--wa); }
 .pv-cap { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; text-align: center; color: #d6d9df; font: 12.5px "PT Mono", ui-monospace, monospace; }
 @media (hover: none) { .pv-l, .pv-r { display: none; } }
 @media (prefers-reduced-motion: reduce) { .modal, .sheet-m { transition: none; } .ptr.spin svg { animation: none; } }
+/* фотоаппарат по USB (v29) */
+.camline { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-radius: 12px; padding: 10px 12px; background: var(--chip); color: var(--mu); font-weight: 600; text-align: left; cursor: pointer; }
+.camline small { margin-left: auto; font-size: 13px; font-weight: 500; text-align: right; }
+.camline.ok { background: var(--ok-bg); color: var(--ok); cursor: default; } .camline.wa { background: var(--wa-bg); color: var(--wa); } .camline.er { background: var(--er-bg); color: var(--er); }
+.tray { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; border: 1.5px solid var(--or); background: var(--or-soft); color: var(--wa); border-radius: 12px; padding: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+.tray span:last-child { margin-left: auto; }
+.camline:first-child + .tray { margin-top: 10px; } .tray:first-child { margin-top: 0; }
+.cam-wait { aspect-ratio: 3/2; border-radius: 14px; border: 2px dashed var(--or); background: var(--or-soft); color: var(--wa); display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 17px; padding: 16px; }
+.cam-wait .mu { font-weight: 500; font-size: 14px; }
+.cam-last { position: relative; aspect-ratio: 3/2; border-radius: 14px; overflow: hidden; background: var(--chip); }
+.cam-last img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cam-last span { position: absolute; left: 10px; bottom: 10px; background: rgba(17,19,24,.72); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 600; }
+.g4 { grid-template-columns: repeat(4, 1fr); }
+.pick { border: 0; padding: 0; cursor: pointer; } .pick[aria-pressed="false"] { opacity: .35; } .pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--or); }
+.tray-row { width: 100%; border: 0; background: none; text-align: left; }
+/* установка приложения (v29) */
+.inst { min-height: calc(100vh - 86px); min-height: calc(100dvh - 86px); max-width: 460px; margin: 0 auto -100px; padding: 14px 8px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.inst .ico { width: 76px; height: 76px; border-radius: 18px; } .inst h1 { font-size: 28px; line-height: 1.15; } .inst p { margin: 0; color: var(--mu); font-size: 16px; }
+.inst .go { margin-top: auto; } .inst .link { align-self: center; padding: 8px; }
+.inst ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; } .inst li { display: flex; gap: 12px; align-items: center; background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; padding: 12px 14px; }
+.inst li b { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--or); color: var(--on-or); display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
@@ -227,6 +248,7 @@ span.ok { color: var(--ok); } span.wa { color: var(--wa); }
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="./vendor/zxing-reader.js" defer></script>
-<script src="./app.js?v=28" defer></script>
+<script src="./install.js?v=29" defer></script>
+<script src="./app.js?v=29" defer></script>
 </body>
 </html>
