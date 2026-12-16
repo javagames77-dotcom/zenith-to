@@ -266,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm28';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm29';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -725,7 +725,8 @@ function zoneStatus(s, r) {
   const zs = zonesAt(g.lat, g.lng, zz.list);
   const exact = g.house || g.manual;
   if (!zs.length) return { cls: 'wa', text: T('Точка вне зон на карте', 'Точка поза зонами на карті'), issue: { key: key + 'zone_approx', kind: 'zone_approx', sev: 'info', title: T('Точка вне зон на карте', 'Точка поза зонами на карті'), text: `${g.label || r.q}` } };
-  if (zs.some(z => zkey(z) === zkey(s.code))) return { cls: exact ? 'ok' : 'okap', text: T('В своей зоне ', 'У своїй зоні ') + s.code + (exact ? '' : T(' (найдено до улицы)', ' (знайдено до вулиці)')) };
+  if (zs.some(z => zkey(z) === zkey(s.code))) return { cls: exact ? 'ok' : 'okap', text: T('В своей зоне ', 'У своїй зоні ') + s.code + (exact ? '' : T(' (найдено до улицы)', ' (знайдено до вулиці)')),
+    issue: exact ? undefined : { key: key + 'street_only', kind: 'street_only', sev: 'info', title: T('Найдено до улицы', 'Знайдено до вулиці'), text: T('Дом на карте не найден, точка стоит на улице. Зона своя. Для точной проверки поставьте точку вручную', 'Будинок на карті не знайдено, точка стоїть на вулиці. Зона своя. Для точної перевірки поставте точку вручну') } };
   if (exact && (!sat || !zz.kh || R.report.saturdayZonesConfirmed))
     return { cls: 'bad', text: T('Не та зона: ', 'Не та зона: ') + zs.join(', '), issue: { key: key + 'zone', kind: 'zone', sev: 'err', title: T('Не та зона', 'Не та зона'), text: T(`Адрес в зоне ${zs.join(', ')}, а лист ${s.code}`, `Адреса в зоні ${zs.join(', ')}, а лист ${s.code}`) + (g.manual ? T(' (точка поставлена вручную)', ' (точку поставлено вручну)') : '') } };
   return { cls: 'wa', text: T('Примерно: ', 'Приблизно: ') + zs.join(', '), issue: { key: key + 'zone_approx', kind: 'zone_approx', sev: 'warn', title: exact ? T('Другая зона (суббота, карта не подтверждена)', 'Інша зона (субота, карту не підтверджено)') : T('Зона примерно', 'Зона приблизно'), text: (exact ? T('Адрес', 'Адреса') : T('Улица', 'Вулиця')) + T(` в зоне ${zs.join(', ')}, а лист ${s.code}`, ` у зоні ${zs.join(', ')}, а лист ${s.code}`)
