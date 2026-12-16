@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -310,6 +310,12 @@ I18N_RX.push(
 
 // ─── v29: фотоаппарат по USB и установка ───
 Object.assign(I18N_UK, {
+  'Чем снимать': 'Чим знімати', 'Кнопкой на камере': 'Кнопкою на камері', 'С этого экрана': 'З цього екрана', 'Включаю экран камеры…': 'Вмикаю екран камери…', 'Снимаю…': 'Знімаю…', 'Снять телефоном': 'Зняти телефоном',
+  'Экран камеры выключен, чтобы не сажать батарею. Нажмите, чтобы включить': 'Екран камери вимкнено, щоб не садити батарею. Натисніть, щоб увімкнути', 'Нажмите, чтобы повторить': 'Натисніть, щоб повторити',
+  'Камера не смогла сфокусироваться. Наведите на контрастный край детали и повторите': 'Камера не змогла сфокусуватися. Наведіть на контрастний край деталі й повторіть', 'Снять не удалось. Повторите': 'Зняти не вдалося. Повторіть',
+  'Аккумулятор камеры разряжен': 'Акумулятор камери розряджено', 'Камера перегрелась. Дайте ей остыть': 'Камера перегрілася. Дайте їй охолонути', 'Камера не видит объектив. Снимите и поставьте его до щелчка': 'Камера не бачить об’єктив. Зніміть і поставте його до клацання',
+  'Поверните кольцо диафрагмы на самое большое число': 'Поверніть кільце діафрагми на найбільше число', 'Проверьте карту памяти в камере': 'Перевірте карту пам’яті в камері', 'Поверните колесо режимов на M, A, S или P': 'Поверніть колесо режимів на M, A, S або P',
+  'Выдержка стоит на Bulb. Выберите обычную': 'Витримка стоїть на Bulb. Виберіть звичайну', 'Экран камеры не включился': 'Екран камери не ввімкнувся', 'Экран камеры': 'Екран камери',
   'Фотоаппарат': 'Фотоапарат', 'готов': 'готовий', 'получаю кадр…': 'отримую кадр…', 'подключаю…': 'підключаю…', 'Подключаю фотоаппарат': 'Підключаю фотоапарат',
   'Нет связи с камерой': 'Немає зв’язку з камерою', 'проверьте кабель': 'перевірте кабель', 'Фотоаппарат не подключён': 'Фотоапарат не підключено', 'подключить': 'підключити', 'повторить': 'повторити',
   'Снимайте кнопкой на фотоаппарате': 'Знімайте кнопкою на фотоапараті', 'Первое фото — этикетка коробки': 'Перше фото — етикетка коробки', 'Телефоном': 'Телефоном', 'Последний кадр': 'Останній кадр',
@@ -908,7 +914,7 @@ function drawItem(taskId, itemId) {
         <div class="sub">${esc(it.name || '')}</div>
         <div class="sub mono" style="font-size:12.5px">код 1С ${esc(it.code_1c)}${it.row_no ? ' · № ' + esc(it.row_no) : ''}</div>
       </div>
-      ${Dslr.slot()}${usb ? Dslr.hero(it, n) : ''}
+      ${Dslr.slot()}${usb ? Dslr.modes() + Dslr.hero(it, n) : ''}
       ${(sp => sp ? sitePhotosHtml(sp.photo_count, sp.photos) : '')(sitePh(taskId, it))}
       <div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">Ячейка на складе</span><b class="mono" style="font-size:20px">${it.cell ? esc(it.cell) : '—'}</b></div>
       ${it.status === 'done' ? '<div class="info">Товар отмечен снятым. Можно доснять фото.</div>' : it.status === 'absent' ? '<div class="note">Отмечено: нет на приёмке.</div>' : ''}
@@ -929,9 +935,9 @@ function drawItem(taskId, itemId) {
       <button class="btn" type="button" id="absent">Нет на приёмке</button>
     </div>
     <div class="dock"><div class="in-dock">
-      <div class="row2">
-        <button class="btn ${usb ? '' : 'pri '}big" type="button" id="shoot" ${n >= MAX_PHOTOS ? 'disabled' : ''}>${usb ? icon('phone') + '<span>Телефоном</span>' : 'Снять фото'}</button>
-        <button class="btn ${usb ? 'pri ' : ''}big" type="button" id="done">${n >= MIN_PHOTOS ? 'Готово' : 'Готово · ' + n + '/' + MIN_PHOTOS}</button>
+      <div class="${usb && Dslr.far() ? 'row3' : 'row2'}">
+        <button class="btn ${usb ? '' : 'pri '}big" type="button" id="shoot" ${n >= MAX_PHOTOS ? 'disabled' : ''}${usb && Dslr.far() ? ' aria-label="Снять телефоном"' : ''}>${usb ? icon('phone') + (Dslr.far() ? '' : '<span>Телефоном</span>') : 'Снять фото'}</button>${usb && Dslr.far() ? Dslr.button(n) : ''}
+        <button class="btn ${usb && !Dslr.far() ? 'pri ' : ''}big" type="button" id="done">${n >= MIN_PHOTOS ? 'Готово' : 'Готово · ' + n + '/' + MIN_PHOTOS}</button>
       </div>
     </div></div>`;
   Dslr.paint();
@@ -1977,10 +1983,64 @@ async function checkMe() {
 // Модуль nikon.js загружается, только когда нужен: старым телефонам он не мешает.
 const Dslr = {
   cam: null, Cls: null, st: 'none', model: '', err: '', busy: false, last: null, prior: null, sn: '', nav: 0, lostAt: -1, target: null, loose: [], lines: [], sending: false,
+  cv: null, live: false, liveErr: '', idle: 0, shooting: false,
   supported() { return !!(navigator.usb && navigator.usb.getDevices); },
   on() { return this.st === 'on' || this.st === 'rx'; },
   saved() { try { return JSON.parse(localStorage.getItem('zf_dslr') || 'null'); } catch (_) { return null; } },
   log(t) { this.lines.push(new Date().toLocaleTimeString('ru-RU') + '  ' + t); if (this.lines.length > 300) this.lines.shift(); },
+
+  // ── чем снимаем: кнопкой на камере или с этого экрана (дистанционка) ──
+  far() { try { return localStorage.getItem('zf_dslr_mode') === 'far' && !!this.cam && this.cam.canRemote(); } catch (_) { return false; } },
+  modes() {
+    if (!this.cam || !this.cam.canRemote()) return '';
+    const f = this.far(); return `<div class="cam-modes" role="group" aria-label="Чем снимать"><button type="button" data-far="0" aria-pressed="${!f}">Кнопкой на камере</button><button type="button" data-far="1" aria-pressed="${f}">С этого экрана</button></div>`;
+  },
+  button(n) { return `<button class="btn pri big" type="button" id="dslr-shot" ${n >= MAX_PHOTOS || this.shooting ? 'disabled' : ''}>${icon('camera')}<span>${this.shooting ? 'Снимаю…' : 'Снять'}</span></button>`; },
+  // Живой экран работает, только пока открыта карточка и приложение на виду: он быстро сажает батарею камеры
+  async look() {
+    const c = this.cam, want = !!c && this.on() && this.far() && !!this.open() && !!$('#dslr-live') && document.visibilityState === 'visible' && !this.liveErr && Date.now() - this.idle < 180000;
+    if (!c || want === this.live || this.turning || this.shooting) return;
+    this.turning = true;
+    try { await c.remote(want); this.live = want; if (!want) this.fresh = false; }
+    catch (e) { this.live = false; if (want && this.cam === c) this.fault(e); }
+    this.turning = false; this.veil();
+    if (this.cam === c) this.look();
+  },
+  fault(e) {
+    this.liveErr = { battery: 'Аккумулятор камеры разряжен', hot: 'Камера перегрелась. Дайте ей остыть', lens: 'Камера не видит объектив. Снимите и поставьте его до щелчка', ring: 'Поверните кольцо диафрагмы на самое большое число', card: 'Проверьте карту памяти в камере', dial: 'Поверните колесо режимов на M, A, S или P', bulb: 'Выдержка стоит на Bulb. Выберите обычную' }[e.kind] || 'Экран камеры не включился';
+    this.live = false; this.fresh = false; this.veil();
+  },
+  veil() {                             // надпись поверх живого экрана
+    const v = $('#dslr-veil'); if (!v) return;
+    const sleepy = Date.now() - this.idle >= 180000;
+    const t = this.liveErr || (sleepy ? 'Экран камеры выключен, чтобы не сажать батарею. Нажмите, чтобы включить' : this.fresh ? '' : 'Включаю экран камеры…');
+    v.hidden = !t; v.innerHTML = t ? `<span>${esc(t)}</span>${this.liveErr ? '<small>Нажмите, чтобы повторить</small>' : ''}` : '';
+  },
+  async frame(blob) {
+    const b = await createImageBitmap(blob); if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', 'Экран камеры'); }
+    if (this.cv.width !== b.width || this.cv.height !== b.height) { this.cv.width = b.width; this.cv.height = b.height; }
+    this.cv.getContext('2d').drawImage(b, 0, 0); b.close();
+    const box = $('#dslr-live'); if (box && this.cv.parentNode !== box) box.prepend(this.cv);
+    if (!this.fresh && this.live) { this.fresh = true; this.veil(); }
+  },
+  wakeLive() { this.idle = Date.now(); this.liveErr = ''; this.veil(); this.look(); },
+  async shot() {
+    const c = this.cam; if (!c || this.shooting) return;
+    this.shooting = true; this.idle = Date.now(); this.liveErr = '';
+    const b = $('#dslr-shot'); if (b) { b.disabled = true; b.querySelector('span').textContent = 'Снимаю…'; }
+    try { await c.shoot(); }
+    catch (e) { this.log('Снимок с экрана: ' + e.kind + ' · ' + e.message); if (this.cam === c) toast(e.kind === 'focus' ? 'Камера не смогла сфокусироваться. Наведите на контрастный край детали и повторите' : 'Снять не удалось. Повторите', 4500); }
+    this.shooting = false;
+    const here = this.open(), it = here && findItem(here.t, here.i), k = $('#dslr-shot');
+    if (k) { k.disabled = !!it && this.count(it) >= MAX_PHOTOS; k.querySelector('span').textContent = 'Снять'; }
+    this.look();
+  },
+  bindFar() {
+    app.querySelectorAll('[data-far]').forEach(b => b.onclick = () => { try { localStorage.setItem('zf_dslr_mode', b.dataset.far === '1' ? 'far' : 'near'); } catch (_) {} this.idle = Date.now(); this.liveErr = ''; redrawCurrent(); });
+    const box = $('#dslr-live'); if (box) { if (this.cv && this.fresh) box.prepend(this.cv); this.veil(); $('#dslr-veil').onclick = () => this.wakeLive(); }
+    if ($('#dslr-shot')) $('#dslr-shot').onclick = () => this.shot();
+    this.look();
+  },
 
   // ── запуск и подключение ──
   async start() {
@@ -1989,13 +2049,14 @@ const Dslr = {
     if (!this.supported()) return;
     navigator.usb.addEventListener('connect', e => { if (!e.device || e.device.vendorId === 0x04b0) { this.log('Кабель вставлен'); setTimeout(() => this.auto(), 800); } });
     navigator.usb.addEventListener('disconnect', e => { if (e.device && e.device.vendorId !== 0x04b0) return; this.log('Кабель выдернут или камера выключена'); if (this.cam) this.cam.lost(e.device); });
-    window.addEventListener('hashchange', () => { this.nav++; this.closeTray(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.auto(); this.awake(); } });
+    window.addEventListener('hashchange', () => { this.nav++; this.closeTray(); this.idle = Date.now(); this.look(); });
+    setInterval(() => { if (this.cam && this.far()) { this.look(); this.veil(); } }, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.auto(); this.awake(); this.idle = Date.now(); } this.look(); });
     window.addEventListener('pagehide', () => { if (this.cam) this.cam.stop().catch(() => {}); });
     await this.auto();
   },
   async load() {
-    if (!this.Cls) this.Cls = (await (new Function('u', 'return import(u)'))(new URL('./nikon.js?v=29', document.baseURI).href)).NikonTether;
+    if (!this.Cls) this.Cls = (await (new Function('u', 'return import(u)'))(new URL('./nikon.js?v=30', document.baseURI).href)).NikonTether;
     return this.Cls;
   },
   async known() {
@@ -2022,7 +2083,7 @@ const Dslr = {
       const Cls = await this.load();
       for (let n = 0; n < 3; n++) {    // сразу после включения камера может быть ещё не готова
         cam = new Cls(dev, this.prior && this.sn === sn ? this.prior : null);
-        cam.onlog = t => this.log(t);
+        cam.onlog = t => this.log(t); cam.onframe = b => this.frame(b); cam.onlive = e => this.fault(e);
         cam.onstart = (name, how) => { this.target = this.aim(how); this.set('rx'); };
         cam.onphoto = async (file, i) => { this.log(file.name + ' · ' + Math.round(file.size / 1024) + ' КБ за ' + Math.round(i.ms) + ' мс · ' + i.how); await this.take(file); if (this.cam === cam) this.set('on'); };
         cam.onskip = () => { this.set('on'); toast('Камера снимает не в JPEG. В меню камеры выберите качество JPEG', 5000); };
@@ -2036,12 +2097,12 @@ const Dslr = {
         : err.kind === 'open' ? 'Нет разрешения на камеру. Выдерните и вставьте кабель, на вопрос телефона нажмите «ОК»' : 'Камера не отвечает. Выключите и включите её';
       this.set('err'); return;
     }
-    this.cam = cam; this.sn = sn; this.err = '';
+    this.cam = cam; this.sn = sn; this.err = ''; this.live = this.fresh = this.shooting = this.turning = false; this.liveErr = ''; this.idle = Date.now();
     try { localStorage.setItem('zf_dslr', JSON.stringify({ m: this.model, s: dev.serialNumber || '' })); } catch (_) {}
     this.log('Подключено: ' + this.model); this.set('on'); this.awake();
     cam.watch().catch(e => this.log('Связь потеряна: ' + e.message)).then(async () => {
       if (this.cam !== cam) return;
-      this.prior = new Set(cam.known); this.lostAt = this.nav; this.cam = null; this.set('lost');
+      this.prior = new Set(cam.known); this.lostAt = this.nav; this.cam = null; this.live = this.fresh = false; this.set('lost');
       await new Promise(r => setTimeout(r, 1500)); await this.auto();
     }).catch(() => {});
   },
@@ -2130,6 +2191,7 @@ const Dslr = {
     el.hidden = !html; el.innerHTML = html;
     if ($('#dslr-bar')) $('#dslr-bar').onclick = () => this.tap();
     if ($('#dslr-tray')) $('#dslr-tray').onclick = () => this.tray();
+    this.bindFar();
   },
   async tap() {
     if (this.busy || this.cam) return;
@@ -2137,6 +2199,7 @@ const Dslr = {
     if (d) await this.connect(d); else await this.pick();
   },
   hero(it, n) {
+    if (this.far()) return `<div class="cam-live" id="dslr-live"><button type="button" id="dslr-veil"></button>${n && this.last && this.last.item === num(it.id) ? `<img src="${this.last.url}" alt="Последний кадр">` : ''}</div>`;
     if (n && this.last && this.last.item === num(it.id)) return `<div class="cam-last"><img src="${this.last.url}" alt="Последний кадр"><span>Последний кадр · № ${this.last.n}</span></div>`;
     return `<div class="cam-wait">${icon('camera', 34)}<span>Снимайте кнопкой на фотоаппарате</span>${n ? '' : '<span class="mu">Первое фото — этикетка коробки</span>'}</div>`;
   },
