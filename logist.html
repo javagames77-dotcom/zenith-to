@@ -266,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm29';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm30';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -892,7 +892,7 @@ function initMap() {
   // кнопки в окошках точек (окошки живут внутри карты)
   $('#map').addEventListener('click', e => {
     const mv = e.target.closest('[data-move]'), rs = e.target.closest('[data-reset]');
-    if (mv) startEdit(mv.dataset.move); else if (rs) resetPoint(rs.dataset.reset);
+    if (mv) startEdit(mv.dataset.move, mv.dataset.near); else if (rs) resetPoint(rs.dataset.reset);
   });
   drawMap(true);
 }
@@ -950,7 +950,10 @@ function drawMap(fit) {
       const sz = stop > 0 ? 22 : 16;
       const m = L.marker([g.lat, g.lng], { icon: L.divIcon({ className: '', html, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }) }).addTo(layerPts);
       m.bindPopup(`<b>${esc(r.client)}</b><br>${esc(s.code)} · № ${r.n}${stop ? T(' · остановка ', ' · зупинка ') + stop : ''}<br>${esc(qq.replace(/^нп:/, '').split('|')[0])}${qq !== r.q ? ' <i>' + T('(основной адрес)', '(основна адреса)') + '</i>' : ''}<br><span style="color:#6b7280">${g.manual ? esc(T('поправлено вручную', 'виправлено вручну')) + (g.who ? ' — ' + esc(g.who) : '') + (g.at ? ', ' + fmtDT(g.at) : '') : esc(T('найдено: ', 'знайдено: ') + (g.label || ''))}</span>${z.text ? `<br><i>${esc(z.text)}</i>` : ''}
-        <div class="bar" style="margin-top:6px"><button class="btn sm" type="button" data-move="${esc(qq)}">${T('Переместить', 'Перемістити')}</button>${g.manual ? `<button class="btn sm" type="button" data-reset="${esc(qq)}">${T('Вернуть найденную', 'Повернути знайдену')}</button>` : ''}</div>`);
+        <div class="bar" style="margin-top:6px">${qq !== r.q
+          // адрес из примечания не найден, на карте — основной адрес: ставим точку для адреса из примечания, основной не трогаем
+          ? `<button class="btn sm" type="button" data-move="${esc(r.q)}" data-near="${esc(qq)}">${T('Поставить адрес из примечания', 'Поставити адресу з примітки')}</button>`
+          : `<button class="btn sm" type="button" data-move="${esc(qq)}">${T('Переместить', 'Перемістити')}</button>${g.manual ? `<button class="btn sm" type="button" data-reset="${esc(qq)}">${T('Вернуть найденную', 'Повернути знайдену')}</button>` : ''}`}</div>`);
       m._pt = s.no + '|' + r.n; bounds.push([g.lat, g.lng]);
     }
   }
