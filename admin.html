@@ -325,7 +325,7 @@ const I18N_UK = {
   'Ошибки отправки': 'Помилки надсилання', 'На витрине': 'На вітрині', 'По дням': 'По днях', 'День': 'День',
   'Уже снимали': 'Вже знімали', 'Пропустить все': 'Пропустити всі', 'Пропустить': 'Пропустити', 'Переснять': 'Перезняти', 'Готово': 'Готово', 'Действие': 'Дія',
   '«Пропустить» — товар не попадёт в задание. «Переснять» — попадёт с пометкой в комментарии, что старые фото есть.': '«Пропустити» — товар не потрапить у завдання. «Перезняти» — потрапить із позначкою в коментарі, що старі фото є.',
-  'Посмотреть фото ↗': 'Подивитися фото ↗', 'только снято': 'тільки знято', 'совпали артикул и бренд, код 1С там': 'збіглися артикул і бренд, код 1С там',
+  'Посмотреть фото ↗': 'Подивитися фото ↗', 'только снято': 'тільки знято', 'другая карточка 1С с тем же артикулом:': 'інша картка 1С з тим самим артикулом:',
   'пропустить': 'пропустити', 'переснять': 'перезняти', 'уже снимали': 'вже знімали', 'Изменить': 'Змінити', 'Проверяю, не снимали ли уже эти товары…': 'Перевіряю, чи не знімали вже ці товари…',
   'Не удалось проверить, снимали ли уже эти товары': 'Не вдалося перевірити, чи знімали вже ці товари', 'Дублей нет: эти товары раньше не снимали': 'Дублів немає: ці товари раніше не знімали',
   'товаров': 'товарів', 'Выложено фото': 'Викладено фото', 'Фото в 1С': 'Фото в 1С', 'Куда ушли фото': 'Куди пішли фото', 'ещё не отправлялись': 'ще не надсилалися',
@@ -819,7 +819,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a39';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a40';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1365,8 +1365,8 @@ function openDups(list, done) {
     <div class="tw"><table><colgroup><col style="width:30%"><col style="width:42%"><col style="width:28%"></colgroup>
       <thead><tr><th>Товар</th><th>Уже снимали</th><th>Действие</th></tr></thead>
       <tbody>${list.map((i, k) => { const d = i._dup; return `<tr>
-        <td><b class="mono">${esc(i.article)}</b> <span class="mu">${esc(i.brand || '')}</span><div class="mu mono">${esc(i.code_1c)}</div>
-          ${d.by_code ? '' : `<div class="mu" style="font-size:12px"><span>совпали артикул и бренд, код 1С там</span> <span class="mono">${esc(d.code_1c)}</span></div>`}</td>
+        <td><b class="mono">${esc(i.article)}</b> <span class="mu">${esc(i.brand || '')}</span>${i.name ? `<div style="font-size:12.5px;margin-top:2px">${esc(i.name)}</div>` : ''}<div class="mu mono">${esc(i.code_1c)}</div>
+          ${d.by_code ? '' : `<div class="pill wa" style="font-size:11.5px;margin-top:4px;white-space:normal"><span>другая карточка 1С с тем же артикулом:</span> <span class="mono">${esc(d.code_1c)}</span></div>`}</td>
         <td><div class="mu" style="font-size:12.5px">${esc(d.title)} · ${esc(dupDay(d.created_at))} · ${num(d.photos)} <span>фото</span></div>
           <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${dupStage(d)}</div>
           <a href="${esc(base + '#item-' + num(d.task_id) + '-' + num(d.item_id))}" target="_blank" rel="noopener" style="font-size:12.5px">Посмотреть фото ↗</a></td>
