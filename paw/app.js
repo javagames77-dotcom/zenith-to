@@ -12,11 +12,12 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
 const I18N_UK = {
+  'Взял': 'Взяв', 'Взято со склада': 'Взято зі складу', 'Не взяты': 'Не взяті', 'Нет сети — отметка сохранится, когда появится связь': 'Немає мережі — позначка збережеться, коли з’явиться зв’язок',
   // ── общее ──
   'Загрузка…': 'Завантаження…', 'Повторить': 'Повторити', 'Обновить': 'Оновити', 'Отмена': 'Скасувати',
   'Сохранить': 'Зберегти', 'Сохранено': 'Збережено', 'Создать': 'Створити', 'Добавить': 'Додати', 'Изменить': 'Змінити',
@@ -814,6 +815,38 @@ const TASK_PAGE = 50;     // товары задания показываютс�
 let taskSort = 'row';
 try { taskSort = localStorage.getItem('zf-sort') || 'row'; } catch (_) {}
 const cellKey = c => String(c || '').toUpperCase().replace(/\d+/g, d => d.padStart(6, '0'));
+// ─── «Взял»: фотограф отмечает, что забрал товар со склада (воркфлоу 24) ───
+const PICK = {};                    // taskId → { item_id: время отметки }
+const PICK_Q = 'zf-pick-q';         // отметки, которые ещё не дошли до сервера (не было сети)
+const pickQ = () => { try { return JSON.parse(localStorage.getItem(PICK_Q) || '[]'); } catch (_) { return []; } };
+const pickQSave = q => { try { localStorage.setItem(PICK_Q, JSON.stringify(q)); } catch (_) {} };
+const pickNet = e => e.offline || !e.status || e.status >= 500;
+async function pickFlush() {
+  const q = pickQ(); if (!q.length) return;
+  const left = [];
+  for (const x of q) { try { await api('/photo/item-pick', { method: 'POST', body: x }); } catch (e) { if (pickNet(e)) left.push(x); } }
+  pickQSave(left);
+}
+async function loadPicks(taskId) {
+  await pickFlush();
+  try { const r = await api('/photo/picks?task_id=' + num(taskId)); PICK[num(taskId)] = r.items || {}; }
+  catch (_) { PICK[num(taskId)] = PICK[num(taskId)] || {}; }
+  pickQ().filter(x => num(x.task_id) === num(taskId)).forEach(x => { if (x.picked) PICK[num(taskId)][x.item_id] = x.at; else delete PICK[num(taskId)][x.item_id]; });
+  return PICK[num(taskId)];
+}
+const isPicked = (taskId, it) => !!(PICK[num(taskId)] && PICK[num(taskId)][it.id]);
+async function togglePick(taskId, it) {
+  const t = num(taskId), on = !isPicked(t, it), at = new Date().toISOString();
+  PICK[t] = PICK[t] || {};
+  if (on) PICK[t][it.id] = at; else delete PICK[t][it.id];
+  const x = { task_id: t, item_id: num(it.id), picked: on, at };
+  try { await api('/photo/item-pick', { method: 'POST', body: x }); }
+  catch (e) {
+    if (pickNet(e)) { pickQSave([...pickQ().filter(y => num(y.item_id) !== x.item_id), x]); toast('Нет сети — отметка сохранится, когда появится связь'); }
+    else { if (on) delete PICK[t][it.id]; else PICK[t][it.id] = at; toast(e.message); }
+  }
+}
+window.addEventListener('online', () => { pickFlush(); });
 async function viewTask(id) {
   header({ back: '#tasks', title: 'Задание' });
   if (!S.task[id]) loading();
@@ -830,6 +863,7 @@ async function viewTask(id) {
       <div class="card">
         <div class="count"><span class="mu">Снято товаров</span><b>${done} / ${items.length}</b></div>
         <div class="prog" style="margin-top:8px"><i style="width:${items.length ? Math.round(done / items.length * 100) : 0}%"></i></div>
+        <div class="count" style="margin-top:10px"><span class="mu">Взято со склада</span><b id="pick-n">— / ${items.length}</b></div>
       </div>
       ${d.task.source === 'intake' ? `<div class="intake-bar">${icon('box', 18)}<span>Приёмка</span>${d.task.intake_brand ? `<span class="mu">·</span><b data-noi18n>${esc(d.task.intake_brand)}</b>` : ''}${d.task.finished_at ? '<span class="pill ok">Передано завскладу</span>' : ''}</div>
       <button class="btn pri big" type="button" id="label">${icon('tag', 20)}<span>Снять этикетку — следующий товар</span></button>
@@ -840,6 +874,7 @@ async function viewTask(id) {
         <button type="button" data-f="all">Все ${items.length}</button>
         <button type="button" data-f="done">Сняты ${done}</button>
         <button type="button" data-f="absent">Нет на приёмке ${items.filter(i => i.status === 'absent').length}</button>
+        <button type="button" data-f="unpicked"><span>Не взяты</span> <span id="pick-left"></span></button>
       </div>
       <div class="chips" role="group" aria-label="Порядок">
         <button type="button" data-s="row">По номеру</button>
@@ -857,7 +892,7 @@ async function viewTask(id) {
     if (!more) shown = TASK_PAGE;
     app.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === taskFilter));
     const q = taskSearch.trim(), qn = norm(q), qu = q.toUpperCase();
-    let list = taskFilter === 'all' ? items : items.filter(i => i.status === taskFilter);
+    let list = taskFilter === 'all' ? items : taskFilter === 'unpicked' ? items.filter(i => !isPicked(d.task.id, i)) : items.filter(i => i.status === taskFilter);
     if (q) list = items.filter(i => (i.article_norm || '').includes(qn) || norm(i.code_1c).includes(qn) || (i.name || '').toUpperCase().includes(qu) || norm(i.cell).includes(qn));
     list = [...list];
     if (taskSort === 'cell') list.sort((a, b) => (a.cell ? 0 : 1) - (b.cell ? 0 : 1) || cellKey(a.cell).localeCompare(cellKey(b.cell)) || num(a.row_no) - num(b.row_no));
@@ -869,8 +904,15 @@ async function viewTask(id) {
       const n = num(i.photos_stored) + localCount(i);
       const pill = i.status === 'done' ? '<span class="pill ok">снят</span>' : i.status === 'absent' ? '<span class="pill er">нет</span>' : n ? `<span class="pill bl">${n} фото</span>` : '<span class="pill">не снят</span>';
       const sp = sitePh(d.task.id, i);
-      return `<a class="row" href="#item-${num(d.task.id)}-${num(i.id)}"><span class="a">${i.cell ? `<span class="cell">${esc(i.cell)}</span> ` : ''}${esc(i.article)}</span>${pill}<span class="n">${sp ? `<span class="wa">${esc('на сайте ' + num(sp.photo_count) + ' фото')}</span> · ` : ''}${i.row_no ? '№ ' + esc(i.row_no) + ' · ' : ''}${esc(i.brand || '')} · ${esc(i.name || '')}</span></a>`;
+      const pk = isPicked(d.task.id, i);
+      return `<div class="prow"><a class="row" href="#item-${num(d.task.id)}-${num(i.id)}"><span class="a">${i.cell ? `<span class="cell">${esc(i.cell)}</span> ` : ''}${esc(i.article)}</span>${pill}<span class="n">${sp ? `<span class="wa">${esc('на сайте ' + num(sp.photo_count) + ' фото')}</span> · ` : ''}${i.row_no ? '№ ' + esc(i.row_no) + ' · ' : ''}${esc(i.brand || '')} · ${esc(i.name || '')}</span></a><button type="button" class="pick${pk ? ' on' : ''}" data-pick="${num(i.id)}" aria-pressed="${pk}" aria-label="Взял"><i aria-hidden="true">${pk ? '✓' : ''}</i><span>Взял</span></button></div>`;
     }).join('') || `<div class="empty">${q ? 'Ничего не найдено' : 'Здесь пусто'}</div>`;
+    body.querySelectorAll('[data-pick]').forEach(b => b.onclick = async e => {
+      e.preventDefault(); e.stopPropagation();
+      const it = items.find(x => num(x.id) === num(b.dataset.pick)); if (!it) return;
+      b.disabled = true; await togglePick(d.task.id, it);
+      if (location.hash === '#task-' + num(d.task.id)) { draw(true); upPick(); }
+    });
     const rest = total - list.length, mb = $('#more');
     mb.hidden = rest <= 0;
     mb.textContent = 'Показать ещё · осталось ' + rest;
@@ -881,7 +923,13 @@ async function viewTask(id) {
   $('#search').oninput = e => { taskSearch = e.target.value; draw(); };
   $('#scan').onclick = () => { location.hash = '#scan-' + num(d.task.id); };
   Pull.on(() => viewTask(id)); Dslr.paint();
-  draw();
+  function upPick() {
+    const n = items.filter(i => isPicked(id, i)).length;
+    if ($('#pick-n')) $('#pick-n').textContent = n + ' / ' + items.length;
+    if ($('#pick-left')) $('#pick-left').textContent = items.length - n;
+  }
+  draw(); upPick();
+  loadPicks(id).then(() => { if (location.hash === '#task-' + num(id)) { draw(true); upPick(); } });
   loadSite(id).then(ch => { if (ch && location.hash === '#task-' + num(id)) draw(true); });
 }
 
@@ -2059,8 +2107,8 @@ const Dslr = {
   mine(d) { return d.vendorId === 0x04b0 || d.vendorId === 0x04a9; },     // Nikon, Canon
   async load(dev) {
     const get = f => (new Function('u', 'return import(u)'))(new URL(f, document.baseURI).href);
-    if (dev.vendorId === 0x04a9) { if (!window.CanonTether) await get('./canon.js?v=31'); return window.CanonTether; }
-    if (!this.Cls) this.Cls = (await get('./nikon.js?v=31')).NikonTether;
+    if (dev.vendorId === 0x04a9) { if (!window.CanonTether) await get('./canon.js?v=32'); return window.CanonTether; }
+    if (!this.Cls) this.Cls = (await get('./nikon.js?v=32')).NikonTether;
     return this.Cls;
   },
   async known() {
