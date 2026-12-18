@@ -80,6 +80,14 @@ textarea.in { padding: 10px 14px; min-height: 72px; resize: vertical; }
 .list { background: var(--sf); border: 1px solid var(--bd); border-radius: 14px; overflow: hidden; }
 .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--bd); cursor: pointer; text-decoration: none; color: inherit; }
 .row:last-child { border-bottom: 0; }
+.prow { display: flex; align-items: stretch; border-bottom: 1px solid var(--bd); }
+.prow:last-child { border-bottom: 0; }
+.prow .row { flex: 1; min-width: 0; border-bottom: 0; }
+.pick { flex: none; width: 64px; border: 0; border-left: 1px solid var(--bd); background: transparent; color: var(--mu); font: inherit; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; padding: 0; }
+.pick i { width: 24px; height: 24px; border: 2px solid var(--mu); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 16px; line-height: 1; color: #fff; }
+.pick.on { color: var(--ok); font-weight: 600; }
+.pick.on i { background: var(--ok); border-color: var(--ok); }
+.pick:disabled { opacity: .5; }
 .row:active { background: var(--chip); }
 .row .a { font-family: "PT Mono", ui-monospace, monospace; font-weight: 700; font-size: 15px; }
 .row .n { grid-column: 1 / -1; color: var(--mu); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -259,7 +267,7 @@ span.ok { color: var(--ok); } span.wa { color: var(--wa); }
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="./vendor/zxing-reader.js" defer></script>
-<script src="./install.js?v=31" defer></script>
-<script src="./app.js?v=31" defer></script>
+<script src="./install.js?v=32" defer></script>
+<script src="./app.js?v=32" defer></script>
 </body>
 </html>
