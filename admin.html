@@ -323,7 +323,9 @@ const I18N_UK = {
   'Отчёт': 'Звіт', 'за всё время': 'за весь час', 'Задания': 'Завдання', 'Сайт k-h, 1С и витрина — по дате отправки на сайт': 'Сайт k-h, 1С і вітрина — за датою надсилання на сайт',
   'Товаров': 'Товарів', 'Выложено на сайт': 'Викладено на сайт', 'Забрала 1С': 'Забрала 1С', 'Ждут 1С': 'Чекають 1С',
   'Ошибки отправки': 'Помилки надсилання', 'На витрине': 'На вітрині', 'По дням': 'По днях', 'День': 'День',
-  'товаров': 'товарів', 'Выложено фото': 'Викладено фото', 'На витрине, товаров': 'На вітрині, товарів', 'Нет отправок на сайт за этот период': 'Немає надсилань на сайт за цей період',
+  'товаров': 'товарів', 'Выложено фото': 'Викладено фото', 'Фото в 1С': 'Фото в 1С', 'Куда ушли фото': 'Куди пішли фото', 'ещё не отправлялись': 'ще не надсилалися',
+  'сайт': 'сайт', 'витрина': 'вітрина', 'ждут 1С': 'чекають 1С', 'ошибки': 'помилки', 'Снято': 'Знято', 'Фото': 'Фото', 'активность': 'активність',
+  'Снято фото': 'Знято фото', 'На сайте': 'На сайті', 'В 1С': 'В 1С', 'Ошибки': 'Помилки', 'тов.': 'тов.', 'с сайта k-h, 1024×683 · эти фото ушли в 1С': 'з сайту k-h, 1024×683 · ці фото пішли в 1С', 'На витрине, товаров': 'На вітрині, товарів', 'Нет отправок на сайт за этот период': 'Немає надсилань на сайт за цей період',
   // ── общее ──
   'Загрузка…': 'Завантаження…', 'Повторить': 'Повторити', 'Обновить': 'Оновити', 'Отмена': 'Скасувати',
   'Сохранить': 'Зберегти', 'Сохранено': 'Збережено', 'Создать': 'Створити', 'Добавить': 'Додати', 'Изменить': 'Змінити',
@@ -812,7 +814,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a37';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a38';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1020,34 +1022,47 @@ async function viewTasks() {
   }).catch(() => {});
   await loadTasksList();
 }
-// ─── Отчёт вверху списка заданий (воркфлоу 24): задания по фильтру + сайт / 1С / витрина за период ───
+// ─── Отчёт вверху списка заданий (воркфлоу 24): одна строка, по нажатию — по дням; плюс «куда ушли фото» по заданиям ───
+let repOpen = false;
+try { repOpen = localStorage.getItem('zf-rep-open') === '1'; } catch (_) {}
 async function drawReport(my, p) {
   let r;
   try { r = await api('/photo/report?' + Object.entries(p).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&')); }
-  catch (_) { return; }                                                   // воркфлоу 24 нет — остаются старые карточки
+  catch (_) { document.querySelectorAll('[data-rt]').forEach(td => { td.innerHTML = '<span class="mu">—</span>'; }); return; }   // воркфлоу 24 нет — остаются старые карточки
   const box = $('#t-rep'); if (my !== tasksReq || !box) return;
-  const k = r.tasks || {}, s = r.site || {}, days = r.days || [];
+  const k = r.tasks || {}, s = r.site || {}, days = r.days || [], bt = r.by_task || {};
   const dm = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '.' + m[2] + '.' + m[1] : String(d || ''); };
   const sel = $('#t-user'), who = sel && sel.value && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
   const per = p.from || p.to ? (p.from === p.to ? dm(p.from) : dm(p.from) + ' – ' + dm(p.to)) : '';
-  const card = (cls, label, big, sub) => `<div class="${cls}"><span>${label}</span><b>${big}</b>${sub ? `<span class="mu">${sub}</span>` : ''}</div>`;
-  box.innerHTML = `<div class="card" style="margin-bottom:14px">
-    <div class="bar" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b><span>Отчёт</span> · ${per ? esc(per) : '<span>за всё время</span>'}${who ? ' · ' + esc(who) : ''}</b>
-      ${s.vitr_last ? `<span class="mu" style="font-size:12.5px"><span>витрина проверена</span> ${esc(fmtDate(s.vitr_last))}</span>` : ''}</div>
-    <p class="st" style="margin:4px 0 6px">Задания</p>
-    <div class="kpi">${card('', 'Товаров', num(k.items_total))}${card('ok', 'Снято товаров', num(k.items_done))}${card('', 'Фото загружено', num(k.photos_stored))}${card('wa', 'В очереди', num(k.photos_pending))}${card('er', 'Мало фото', num(k.items_few_photos))}</div>
-    <p class="st" style="margin:4px 0 6px">Сайт k-h, 1С и витрина — по дате отправки на сайт</p>
-    <div class="kpi">${card('', 'Выложено на сайт', num(s.sent) + ' <small>фото</small>', num(s.sent_items) + ' <span>товаров</span>')}
-      ${card('ok', 'Забрала 1С', num(s.synced) + ' <small>фото</small>', num(s.synced_items) + ' <span>товаров</span>')}
-      ${card('wa', 'Ждут 1С', num(s.waiting) + ' <small>фото</small>')}
-      ${card(num(s.errors) ? 'er' : '', 'Ошибки отправки', num(s.errors))}
-      <div title="Розница загружает фото примерно раз в 2 месяца"><span>На витрине</span><b>${num(s.vitr_found)} <small>/ ${num(s.synced_items)}</small></b><span class="mu"><span>товаров</span></span></div></div>
-    ${days.length ? `<details><summary style="cursor:pointer"><span>По дням</span> (${days.length})</summary><div class="tw" style="margin-top:8px"><table>
-      <thead><tr><th>День</th><th>Выложено фото</th><th>Товаров</th><th>Забрала 1С</th><th>Ждут 1С</th><th>На витрине, товаров</th></tr></thead>
-      <tbody>${days.map(d => `<tr><td class="nw">${esc(dm(d.d))}</td><td>${num(d.sent)}</td><td>${num(d.sent_items)}</td><td>${num(d.synced)}</td><td>${num(d.waiting) ? `<span class="pill wa">${num(d.waiting)}</span>` : '0'}</td><td>${num(d.vitr_found)} / ${num(d.synced_items)}</td></tr>`).join('')}</tbody></table></div></details>`
-      : '<div class="mu">Нет отправок на сайт за этот период</div>'}
-  </div>`;
-  const old = box.parentNode && box.parentNode.querySelector(':scope > .kpi'); if (old) old.hidden = true;   // старые карточки (только открытые задания) больше не нужны
+  const chip = (cls, label, v) => `<span class="pill ${cls}" style="font-size:12.5px;padding:3px 9px"><span>${label}</span> <b>${v}</b></span>`;
+  box.innerHTML = `<div class="card" style="margin-bottom:14px;padding:10px 14px">
+    <div id="rep-h" role="button" tabindex="0" aria-expanded="${repOpen}" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer">
+      <span id="rep-ar" style="display:inline-block;width:14px;transition:transform .15s;transform:rotate(${repOpen ? 90 : 0}deg)">▸</span>
+      <b style="margin-right:4px"><span>Отчёт</span> · ${per ? esc(per) : '<span>за всё время</span>'}${who ? ' · ' + esc(who) : ''}</b>
+      ${chip('', 'Товаров', num(k.items_total))}${chip('', 'Снято', num(k.items_done))}${chip('', 'Фото', num(k.photos_stored))}
+      ${num(k.photos_pending) ? chip('wa', 'В очереди', num(k.photos_pending)) : ''}${num(k.items_few_photos) ? chip('er', 'Мало фото', num(k.items_few_photos)) : ''}
+      ${chip('bl', 'На сайте', num(s.sent))}${chip('ok', 'В 1С', num(s.synced))}${num(s.waiting) ? chip('wa', 'Ждут 1С', num(s.waiting)) : ''}${num(s.errors) ? chip('er', 'Ошибки', num(s.errors)) : ''}
+      <span class="pill" style="font-size:12.5px;padding:3px 9px" title="Розница загружает фото примерно раз в 2 месяца"><span>Витрина</span> <b>${num(s.vitr_found)} / ${num(s.synced_items)}</b> <span>тов.</span></span>
+    </div>
+    <div id="rep-b"${repOpen ? '' : ' hidden'} style="margin-top:10px">
+      <div class="mu" style="font-size:12.5px;margin-bottom:6px"><span>Сайт k-h, 1С и витрина — по дате отправки на сайт</span>${s.vitr_last ? ` · <span>витрина проверена</span> ${esc(fmtDate(s.vitr_last))}` : ''}</div>
+      ${days.length ? `<div class="tw"><table>
+        <thead><tr><th>День</th><th>Выложено фото</th><th>Товаров</th><th>Забрала 1С</th><th>Ждут 1С</th><th>На витрине, товаров</th></tr></thead>
+        <tbody>${days.map(d => `<tr><td class="nw">${esc(dm(d.d))}</td><td>${num(d.sent)}</td><td>${num(d.sent_items)}</td><td>${num(d.synced)}</td><td>${num(d.waiting) ? `<span class="pill wa">${num(d.waiting)}</span>` : '0'}</td><td>${num(d.vitr_found)} / ${num(d.synced_items)}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="mu">Нет отправок на сайт за этот период</div>'}
+    </div></div>`;
+  const h = $('#rep-h'), tog = () => {
+    repOpen = !repOpen; try { localStorage.setItem('zf-rep-open', repOpen ? '1' : '0'); } catch (_) {}
+    $('#rep-b').hidden = !repOpen; $('#rep-ar').style.transform = `rotate(${repOpen ? 90 : 0}deg)`; h.setAttribute('aria-expanded', repOpen);
+  };
+  h.onclick = tog; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
+  const old = box.parentNode && box.parentNode.querySelector(':scope > .kpi'); if (old) old.hidden = true;   // старые карточки больше не нужны
+  // «куда ушли фото» — по каждому заданию (за всё время задания, не за период)
+  document.querySelectorAll('[data-rt]').forEach(td => {
+    const x = bt[td.dataset.rt];
+    td.innerHTML = !x || !num(x.sent) && !num(x.errors) ? '<span class="mu">ещё не отправлялись</span>'
+      : `<div style="display:flex;flex-wrap:wrap;gap:4px">${num(x.sent) ? `<span class="pill bl"><span>сайт</span> <b>${num(x.sent)}</b></span>` : ''}${num(x.synced) ? `<span class="pill ok"><span>1С</span> <b>${num(x.synced)}</b></span>` : ''}${num(x.waiting) ? `<span class="pill wa"><span>ждут 1С</span> <b>${num(x.waiting)}</b></span>` : ''}${num(x.errors) ? `<span class="pill er"><span>ошибки</span> <b>${num(x.errors)}</b></span>` : ''}${num(x.items_1c) ? `<span class="pill" title="Товаров на витрине из забранных 1С"><span>витрина</span> <b>${num(x.vitr_found)}/${num(x.items_1c)}</b></span>` : ''}</div>`;
+  });
 }
 async function loadTasksList() {
   const box = $('#t-body'); if (!box) return;
@@ -1082,7 +1097,8 @@ async function loadTasksList() {
       <div class="er">Мало фото<b>${num(k.items_few_photos)}</b></div>
     </div>
     ${tasks.length ? `<div class="tw"><table>
-      <thead><tr>${sortTh('created', 'Задание')}<th>Фотограф</th>${sortTh('progress', 'Снято')}${sortTh('photos', 'Фото')}${sortTh('activity', 'Активность')}<th>Статус</th><th>Флаги</th></tr></thead>
+      <colgroup><col style="width:34%"><col style="width:19%"><col style="width:13%"><col style="width:34%"></colgroup>
+      <thead><tr>${sortTh('created', 'Задание')}${sortTh('progress', 'Снято')}<th class="sortable2"><span class="sortable" data-sort="photos" tabindex="0">Фото${(tasksSort.key || 'created') === 'photos' ? ` <span class="ar">${tasksSort.dir === 'asc' ? '↑' : '↓'}</span>` : ''}</span> · <span class="sortable mu" data-sort="activity" tabindex="0" style="font-weight:400">активность${tasksSort.key === 'activity' ? ` <span class="ar">${tasksSort.dir === 'asc' ? '↑' : '↓'}</span>` : ''}</span></th><th>Куда ушли фото</th></tr></thead>
       <tbody>${tasks.map(t => {
         const total = num(t.items_total), done = num(t.items_done), pct = total ? Math.round(done / total * 100) : 0;
         const flags = [];
@@ -1090,13 +1106,11 @@ async function loadTasksList() {
         if (num(t.items_absent)) flags.push(`<span class="pill">${t.items_absent} нет на приёмке</span>`);
         if (num(t.photos_pending)) flags.push(`<span class="pill wa">${t.photos_pending} в очереди</span>`);
         return `<tr class="click" data-href="#task-${num(t.id)}" tabindex="0">
-          <td><b>${esc(t.title)}</b>${t.source === 'intake' ? (st => ` <span class="pill ${st[0]}">${esc(st[1])}</span>`)(intakeState(num(t.items_total), num(t.items_verified), t.finished_at)) : ''}<div class="mu">${esc(t.file_name || 'без файла')} · ${fmtDate(t.created_at)}</div></td>
-          <td class="nw">${esc(t.photographer || '—')}</td>
-          <td class="nw"><span class="prog"><i style="width:${pct}%"></i></span> ${done} / ${total}</td>
-          <td class="nw">${num(t.photos_stored)}</td>
-          <td class="nw mu">${t.last_activity ? fmtDate(t.last_activity) : '—'}</td>
-          <td>${t.status === 'open' ? '<span class="pill bl">в работе</span>' : '<span class="pill ok">закрыто</span>'}</td>
-          <td>${flags.join(' ') || '<span class="mu">—</span>'}</td></tr>`;
+          <td><b>${esc(t.title)}</b>${t.source === 'intake' ? (st => ` <span class="pill ${st[0]}">${esc(st[1])}</span>`)(intakeState(num(t.items_total), num(t.items_verified), t.finished_at)) : ''}<div class="mu">${esc(t.photographer || '—')} · ${esc(t.file_name || 'без файла')} · ${fmtDate(t.created_at)}</div></td>
+          <td><div class="nw">${done} / ${total}</div><span class="prog" style="width:100%;max-width:140px"><i style="width:${pct}%"></i></span>
+            <div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px">${t.status === 'open' ? '<span class="pill bl">в работе</span>' : '<span class="pill ok">закрыто</span>'}${flags.join('')}</div></td>
+          <td><div class="nw">${num(t.photos_stored)}</div><div class="mu nw" style="font-size:12.5px">${t.last_activity ? fmtDate(t.last_activity) : '—'}</div></td>
+          <td data-rt="${num(t.id)}"><span class="mu">…</span></td></tr>`;
       }).join('')}</tbody></table></div>`
       : filtered ? '<div class="card empty">Ничего не найдено</div>'
       : tasksF.status === 'open' ? '<div class="card empty">Открытых заданий нет. <a href="#new">Загрузите Excel</a>, чтобы создать новое.</div>'
@@ -1817,8 +1831,8 @@ async function viewItem(taskId, itemId) {
     <div class="split">
       <div class="card">
         <div class="bar" style="justify-content:space-between;margin-bottom:10px"><span class="bar"><b>Фото · ${n}</b>${n ? orientSwitch(photos, 'i') : ''}</span>
-          <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото">${[['orig', 'Оригинал'], ['web', 'Белый фон'], ['light', 'Засветка'], ['vitrina', 'Витрина']].map(([k, l]) => (off =>
-            `<button type="button" data-bg="${k}" class="${bgMode === k && !off ? 'on' : ''}"${off ? ' disabled title="Не нужно: остались только фото с сайта"' : ''}>${l}</button>`)(k !== 'vitrina' && n && nArch === n)).join('')}</span></div>
+          <span class="tabs" style="margin:0;border:0" role="group" aria-label="Версия фото">${(n && nArch === n ? [['orig', 'Фото в 1С'], ['vitrina', 'Витрина']] : [['orig', 'Оригинал'], ['web', 'Белый фон'], ['light', 'Засветка'], ['vitrina', 'Витрина']]).map(([k, l]) =>
+            `<button type="button" data-bg="${k}" class="${(n && nArch === n ? (k === 'vitrina') === (bgMode === 'vitrina') : bgMode === k) ? 'on' : ''}">${l}</button>`).join('')}</span></div>
         <div class="mu" style="margin:-4px 0 10px;font-size:12.5px">минимум ${MIN_PHOTOS}, максимум ${MAX_PHOTOS} · первое — этикетка коробки · белый фон и засветка делаются автоматически через несколько секунд после загрузки</div>
         ${nArch ? `<div class="archbar"><b>✓</b><div><b>${nArch === n ? 'Фото заменены фото с сайта' : 'Часть фото заменена фото с сайта: ' + nArch + ' из ' + n}${archAt ? ' · ' + esc(fmtDate(archAt)) : ''}</b><br>
           <span>Всё уже на сайте, место в Cloudinary освобождено. Поворот, белый фон, засветка и отправка на сайт для этих фото больше не нужны и выключены.</span></div></div>` : ''}
@@ -1826,6 +1840,7 @@ async function viewItem(taskId, itemId) {
           <span>Причина указана под фото. Отметьте товар в задании и нажмите «Заменить фото сайтом» ещё раз.</span></div></div>` : ''}
         ${n ? `<div class="mu x1c-sum">${xl.length ? `<span>Для 1С: ${xl.length} фото, главное —</span> <span class="mono">${esc(expName(it, 1))}</span>` : '<span>Для 1С фото не выбраны</span>'}${cfg[String(it.id)] ? ' · <button type="button" class="btn sm" id="x-reset">Как по умолчанию</button>' : ''}</div>` : ''}
         ${n < MIN_PHOTOS ? `<div class="note">${n ? 'Снято ' + n + ' из минимум ' + MIN_PHOTOS : 'Фото ещё нет'}.</div>` : ''}
+        ${bgMode !== 'vitrina' && n && nArch === n ? '<div class="mu" style="font-size:12.5px;margin-bottom:8px">с сайта k-h, 1024×683 · эти фото ушли в 1С</div>' : ''}
         ${bgMode === 'vitrina' ? vitrinaHtml(taskId, it) : n ? `<div class="gal">${photos.map((p, k) => `
           <figure class="${k === 0 ? 'first' : ''}" data-k="${k}" tabindex="0" role="button" aria-label="Открыть фото ${esc(p.file_name)}">
             ${archOf(p) ? (archOf(p).url ? `<img src="${esc(archOf(p).url)}" alt="" loading="lazy" onerror="this.classList.add('miss')">`
