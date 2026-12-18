@@ -323,7 +323,7 @@ const I18N_UK = {
   'Отчёт': 'Звіт', 'за всё время': 'за весь час', 'Задания': 'Завдання', 'Сайт k-h, 1С и витрина — по дате отправки на сайт': 'Сайт k-h, 1С і вітрина — за датою надсилання на сайт',
   'Товаров': 'Товарів', 'Выложено на сайт': 'Викладено на сайт', 'Забрала 1С': 'Забрала 1С', 'Ждут 1С': 'Чекають 1С',
   'Ошибки отправки': 'Помилки надсилання', 'На витрине': 'На вітрині', 'По дням': 'По днях', 'День': 'День',
-  'Уже снимали': 'Вже знімали', 'Пропустить все': 'Пропустити всі', 'Пропустить': 'Пропустити', 'Переснять': 'Перезняти', 'Готово': 'Готово', 'Действие': 'Дія',
+  'взят со склада': 'взято зі складу', 'Взято со склада': 'Взято зі складу', 'Уже снимали': 'Вже знімали', 'Пропустить все': 'Пропустити всі', 'Пропустить': 'Пропустити', 'Переснять': 'Перезняти', 'Готово': 'Готово', 'Действие': 'Дія',
   '«Пропустить» — товар не попадёт в задание. «Переснять» — попадёт с пометкой в комментарии, что старые фото есть.': '«Пропустити» — товар не потрапить у завдання. «Перезняти» — потрапить із позначкою в коментарі, що старі фото є.',
   'Посмотреть фото ↗': 'Подивитися фото ↗', 'только снято': 'тільки знято', 'другая карточка 1С с тем же артикулом:': 'інша картка 1С з тим самим артикулом:',
   'пропустить': 'пропустити', 'переснять': 'перезняти', 'уже снимали': 'вже знімали', 'Изменить': 'Змінити', 'Проверяю, не снимали ли уже эти товары…': 'Перевіряю, чи не знімали вже ці товари…',
@@ -819,7 +819,7 @@ const I18N = (() => {
   };
 })();
 
-const ADMIN_VERSION = 'a40';      // поднимать при каждой выкладке admin.html; видно внизу меню
+const ADMIN_VERSION = 'a41';      // поднимать при каждой выкладке admin.html; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 const LOW_RES_PX = 2000;          // длинная сторона меньше — «низкое разрешение»
@@ -1447,7 +1447,7 @@ async function viewTask(id) {
   if (!taskCache[id]) loading();
   let d;
   try { d = await loadTask(id); } catch (e) { return showError(e, () => viewTask(id)); }
-  await Promise.all([loadSiteSend(id), loadVitrina(id)]);   // какие фото уже с сайта — до отрисовки (переключатель ориентации, миниатюры); витрина — значки
+  await Promise.all([loadSiteSend(id), loadVitrina(id), loadPicks(id)]);   // какие фото уже с сайта — до отрисовки (переключатель ориентации, миниатюры); витрина — значки
   const t = d.task, items = d.items || [];
   // приёмка: кто и что проверил — отдельным запросом (в данных задания этого нет)
   let ver = {}, verLast = null;
@@ -1510,7 +1510,7 @@ async function viewTask(id) {
         <td class="mono nw">${esc(i.cell) || '<span class="mu">—</span>'}</td>
         <td>${esc(i.name || '')}</td>
         <td class="nw">${ph.length ? `<span class="thumbs">${th}${ph.length > 5 ? '<em>+' + (ph.length - 5) + '</em>' : ''}</span>` : '<span class="mu">—</span>'}</td>
-        <td>${statusPill(i)} ${sitePill(id, i)}${vitrPill(id, i)}${archPill(i)}${itemFlags(i).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}${t.source === 'intake' ? (ver[num(i.id)] ? ' <span class="pill ok">проверено</span>' : ' <span class="pill wa">не проверено</span>') : ''}</td></tr>`;
+        <td>${statusPill(i)} ${pickPill(id, i)}${sitePill(id, i)}${vitrPill(id, i)}${archPill(i)}${itemFlags(i).map(f => `<span class="pill ${f[0]}">${esc(f[1])}</span>`).join(' ')}${t.source === 'intake' ? (ver[num(i.id)] ? ' <span class="pill ok">проверено</span>' : ' <span class="pill wa">не проверено</span>') : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="7" class="empty">Ничего не найдено</td></tr>';
     bindRowLinks();
     body.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const k = num(c.dataset.ck); c.checked ? picked.add(k) : picked.delete(k); drawBulk(); });
@@ -1715,6 +1715,12 @@ async function openExport(taskId) {
 // Какие фото — как в «Выгрузке в 1С». Одно фото уходит один раз; статус «в 1С» приходит с сайта раз в 15 минут.
 const siteSend = {};     // task_id → { t, busy, items: { item_id: { total, sent, synced, wait, error, last_error, photos } } }
 // ─── Витрина zenit-auto.com.ua (воркфлоу 24): что из наших товаров уже видно в рознице ───
+const PICKS = {};      // «Взял» фотографа: taskId → { item_id: время }
+async function loadPicks(taskId) {
+  try { PICKS[taskId] = (await api('/photo/picks?task_id=' + num(taskId))).items || {}; } catch (_) { PICKS[taskId] = PICKS[taskId] || {}; }
+  return PICKS[taskId];
+}
+const pickPill = (taskId, it) => PICKS[taskId] && PICKS[taskId][it.id] ? `<span class="pill" title="${esc(fmtDate(PICKS[taskId][it.id]))}">взят со склада</span> ` : '';
 const VITR = {};
 async function loadVitrina(taskId, force, itemId) {
   const c = VITR[taskId];
