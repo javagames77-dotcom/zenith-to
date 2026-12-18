@@ -12,7 +12,7 @@ window.addEventListener('error', e => showFatal(e.message || 'неизвестн
 window.addEventListener('unhandledrejection', e => showFatal((e.reason && e.reason.message) || e.reason || 'ошибка'));
 
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 const MIN_PHOTOS = 4, MAX_PHOTOS = 14;
 
 // Словарь: русский текст экрана → украинский. Ключи — ровно те надписи, что рисует админка.
@@ -325,6 +325,7 @@ Object.assign(I18N_UK, {
   'Камера не выбрана. Если её нет в списке, проверьте кабель и что она включена': 'Камеру не вибрано. Якщо її немає у списку, перевірте кабель і чи вона ввімкнена',
   'Камеру занимает другая программа или вкладка. Закройте её, выключите и включите камеру': 'Камеру зайняла інша програма або вкладка. Закрийте її, вимкніть і ввімкніть камеру',
   'Нет разрешения на камеру. Выдерните и вставьте кабель, на вопрос телефона нажмите «ОК»': 'Немає дозволу на камеру. Вийміть і вставте кабель, на запит телефона натисніть «ОК»',
+  'В камере включён другой режим USB. В меню выберите Photo Import/Remote Control': 'У камері ввімкнено інший режим USB. У меню виберіть Photo Import/Remote Control',
   'Камера не отвечает. Выключите и включите её': 'Камера не відповідає. Вимкніть і ввімкніть її', 'Фотоаппарат подключён': 'Фотоапарат підключено',
   'Кадр без товара сохранён': 'Кадр без товару збережено', 'Не удалось сохранить кадр. Он остался на карте фотоаппарата': 'Не вдалося зберегти кадр. Він залишився на карті фотоапарата',
   'Камера снимает не в JPEG. В меню камеры выберите качество JPEG': 'Камера знімає не в JPEG. У меню камери виберіть якість JPEG',
@@ -1980,7 +1981,7 @@ async function checkMe() {
 // ─── Фотоаппарат по USB (v29) ─────────────────────────────
 // Снимают кнопкой на самом фотоаппарате, кадр сам попадает в открытый товар и дальше идёт обычным путём:
 // очередь на телефоне → /photo/upload. Нет камеры или USB — приложение работает ровно как раньше.
-// Модуль nikon.js загружается, только когда нужен: старым телефонам он не мешает.
+// Nikon — nikon.js, Canon EOS — canon.js. Модуль загружается, только когда нужен: старым телефонам он не мешает.
 const Dslr = {
   cam: null, Cls: null, st: 'none', model: '', err: '', busy: false, last: null, prior: null, sn: '', nav: 0, lostAt: -1, target: null, loose: [], lines: [], sending: false,
   cv: null, live: false, liveErr: '', idle: 0, shooting: false,
@@ -2047,20 +2048,23 @@ const Dslr = {
     try { const ids = (await cacheGet('loose')) || []; for (const id of ids) { const x = await cacheGet('loose-' + id); if (x) this.loose.push(x); } } catch (_) {}
     this.paint();
     if (!this.supported()) return;
-    navigator.usb.addEventListener('connect', e => { if (!e.device || e.device.vendorId === 0x04b0) { this.log('Кабель вставлен'); setTimeout(() => this.auto(), 800); } });
-    navigator.usb.addEventListener('disconnect', e => { if (e.device && e.device.vendorId !== 0x04b0) return; this.log('Кабель выдернут или камера выключена'); if (this.cam) this.cam.lost(e.device); });
+    navigator.usb.addEventListener('connect', e => { if (!e.device || this.mine(e.device)) { this.log('Кабель вставлен'); setTimeout(() => this.auto(), 800); } });
+    navigator.usb.addEventListener('disconnect', e => { if (e.device && !this.mine(e.device)) return; this.log('Кабель выдернут или камера выключена'); if (this.cam) this.cam.lost(e.device); });
     window.addEventListener('hashchange', () => { this.nav++; this.closeTray(); this.idle = Date.now(); this.look(); });
     setInterval(() => { if (this.cam && this.far()) { this.look(); this.veil(); } }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { this.auto(); this.awake(); this.idle = Date.now(); } this.look(); });
     window.addEventListener('pagehide', () => { if (this.cam) this.cam.stop().catch(() => {}); });
     await this.auto();
   },
-  async load() {
-    if (!this.Cls) this.Cls = (await (new Function('u', 'return import(u)'))(new URL('./nikon.js?v=30', document.baseURI).href)).NikonTether;
+  mine(d) { return d.vendorId === 0x04b0 || d.vendorId === 0x04a9; },     // Nikon, Canon
+  async load(dev) {
+    const get = f => (new Function('u', 'return import(u)'))(new URL(f, document.baseURI).href);
+    if (dev.vendorId === 0x04a9) { if (!window.CanonTether) await get('./canon.js?v=31'); return window.CanonTether; }
+    if (!this.Cls) this.Cls = (await get('./nikon.js?v=31')).NikonTether;
     return this.Cls;
   },
   async known() {
-    const all = (await navigator.usb.getDevices()).filter(d => d.vendorId === 0x04b0), s = this.saved();
+    const all = (await navigator.usb.getDevices()).filter(d => this.mine(d)), s = this.saved();
     return all.find(d => s && d.serialNumber === s.s) || all[0] || null;
   },
   async auto() {
@@ -2069,7 +2073,7 @@ const Dslr = {
   },
   async pick() {                       // только из нажатия: этого требует браузер
     let dev;
-    try { dev = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x04b0, classCode: 6, subclassCode: 1 }] }); }
+    try { dev = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x04b0, classCode: 6, subclassCode: 1 }, { vendorId: 0x04a9 }] }); }
     catch (e) { toast(e.name === 'NotFoundError' ? 'Камера не выбрана. Если её нет в списке, проверьте кабель и что она включена' : e.message, 5000); return; }
     if (this.cam) { const c = this.cam; await c.stop().catch(() => {}); if (this.cam === c) this.cam = null; }
     await this.connect(dev);
@@ -2080,20 +2084,22 @@ const Dslr = {
     const sn = dev.serialNumber || dev.productName || '';
     let err = null, cam = null;
     try {
-      const Cls = await this.load();
+      const Cls = await this.load(dev);
       for (let n = 0; n < 3; n++) {    // сразу после включения камера может быть ещё не готова
         cam = new Cls(dev, this.prior && this.sn === sn ? this.prior : null);
         cam.onlog = t => this.log(t); cam.onframe = b => this.frame(b); cam.onlive = e => this.fault(e);
-        cam.onstart = (name, how) => { this.target = this.aim(how); this.set('rx'); };
+        cam.onstart = (name, how) => { clearTimeout(this.rawT); this.target = this.aim(how); this.set('rx'); };
         cam.onphoto = async (file, i) => { this.log(file.name + ' · ' + Math.round(file.size / 1024) + ' КБ за ' + Math.round(i.ms) + ' мс · ' + i.how); await this.take(file); if (this.cam === cam) this.set('on'); };
-        cam.onskip = () => { this.set('on'); toast('Камера снимает не в JPEG. В меню камеры выберите качество JPEG', 5000); };
-        try { this.model = 'Nikon ' + String(await cam.connect()).replace(/^nikon( dsc)?\s*/i, ''); err = null; break; }
-        catch (e) { err = e; this.log('Попытка ' + (n + 1) + ': ' + (e.kind || e.name) + ' · ' + e.message); await new Promise(r => setTimeout(r, 1200)); if (!(await navigator.usb.getDevices()).includes(dev)) break; }
+        // RAW+JPEG: сначала приходит RAW, следом JPEG. Предупреждаем, только если JPEG так и не пришёл
+        cam.onskip = () => { if (this.st === 'rx') this.set('on'); clearTimeout(this.rawT); this.rawT = setTimeout(() => toast('Камера снимает не в JPEG. В меню камеры выберите качество JPEG', 5000), 6000); };
+        try { const m = String(await cam.connect()); this.model = dev.vendorId === 0x04a9 ? m || 'Canon' : 'Nikon ' + m.replace(/^nikon( dsc)?\s*/i, ''); err = null; break; }
+        catch (e) { err = e; this.log('Попытка ' + (n + 1) + ': ' + (e.kind || e.name) + ' · ' + e.message); if (e.kind === 'usbmode') break; await new Promise(r => setTimeout(r, 1200)); if (!(await navigator.usb.getDevices()).includes(dev)) break; }
       }
     } catch (e) { err = e; this.log('Модуль камеры: ' + e.message); }
     this.busy = false;
     if (err) {
       this.err = err.kind === 'claim' ? 'Камеру занимает другая программа или вкладка. Закройте её, выключите и включите камеру'
+        : err.kind === 'usbmode' ? 'В камере включён другой режим USB. В меню выберите Photo Import/Remote Control'
         : err.kind === 'open' ? 'Нет разрешения на камеру. Выдерните и вставьте кабель, на вопрос телефона нажмите «ОК»' : 'Камера не отвечает. Выключите и включите её';
       this.set('err'); return;
     }
