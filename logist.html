@@ -266,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm33';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm34';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -634,7 +634,7 @@ function route() {
   if (r !== 'live') clearInterval(LV.timer);
   ({ check: viewCheck, fix: viewFix, stats: viewStats, users: viewUsers, help: viewHelp, data1c: viewData1c, zones: viewZones, history: viewHistory, book: viewBook, trips: viewTrips, live: viewLive, close: viewClose }[r] || viewCheck)();
 }
-window.addEventListener('hashchange', () => { if (Auth.token) route(); });
+window.addEventListener('hashchange', async () => { if (!Auth.token) return; if (Edit && Edit.moved) await editGuard(); route(); });
 
 // ═══ Проверка листов ══════════════════════════════════════
 // Состояние текущего отчёта
@@ -661,6 +661,7 @@ function viewCheck() {
 }
 
 async function loadFile(f) {
+  await editGuard();
   const res = $('#res');
   res.innerHTML = '<div class="loading">' + T('Читаю файл…', 'Читаю файл…') + '</div>';
   let sheets;
@@ -719,7 +720,8 @@ function zoneStatus(s, r) {
     const z = zoneStatus(s, { q: r.q, n: r.n });
     return { cls: 'fb', text: T('В примечании адрес без номера дома — зона по основному адресу: ', 'У примітці адреса без номера будинку — зона за основною адресою: ') + String(z.text || '').replace(/^(Не та зона|Примерно|Приблизно|В своей зоне|У своїй зоні):?\s*/u, '') };
   }
-  if (g.nf) return { cls: 'nf', text: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), issue: { key: key + 'addr_nf', kind: 'addr_nf', sev: 'info', title: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), text: `«${r.q}» — ` + T('зона не проверена. Можно поставить точку вручную', 'зону не перевірено. Можна поставити точку вручну') } };
+  const gone = g.nf && g.gone ? T(' · ручную точку удалили ', ' · ручну точку видалили ') + fmtDT(g.gone.at) + (g.gone.who ? ' (' + g.gone.who + ')' : '') : '';
+  if (g.nf) return { cls: 'nf', text: T('Адрес не найден на карте', 'Адресу не знайдено на карті') + gone, issue: { key: key + 'addr_nf', kind: 'addr_nf', sev: 'info', title: T('Адрес не найден на карте', 'Адресу не знайдено на карті'), text: `«${r.q}» — ` + T('зона не проверена. Можно поставить точку вручную', 'зону не перевірено. Можна поставити точку вручну') } };
   const zz = zsetOf(s);
   if (!zz) return { cls: 'nz', text: T('Найден на карте · карты зон филиала нет — зону не проверяем', 'Знайдено на карті · карти зон філії немає — зону не перевіряємо') };
   const sat = zz.set === 'subbota';
@@ -975,9 +977,9 @@ function findRow(pt) { const [no, n] = pt.split('|'); const s = R.report.sheets.
 // ── правка точки: перетащить → пересчёт сразу → Сохранить / Отмена ──
 function qTitle(q) { return q.startsWith('склад:') ? ((R.warehouses || {})[q.slice(6)] || {}).name || q : q.replace(/^нп:/, '').split('|')[0]; }
 function setManual(pt) { const { r } = findRow(pt); if (r && r.q) startEdit(r.q, r.q2); }
-function startEdit(q, near) {
+async function startEdit(q, near) {
   if (!map || !R) return;
-  if (Edit) cancelEdit();
+  if (Edit) await editGuard();
   const isWh = q.startsWith('склад:');
   const c = isWh ? whCoords(q.slice(6)) : (R.geo[q] && !R.geo[q].nf ? [R.geo[q].lat, R.geo[q].lng] : null);
   const gn = near && R.geo[near] && !R.geo[near].nf ? R.geo[near] : null;     // адрес из примечания не найден — начинаем от основного
@@ -1017,14 +1019,24 @@ async function saveEdit() {
   await Geo.send([q]);
   toast(T('Точка сохранена — так будет и в следующих проверках', 'Точку збережено — так буде й у наступних перевірках'));
 }
+// точку перетягнули, але не зберегли — спитати, перш ніж піти з правки (інша точка, інший розділ, інший файл)
+async function editGuard() {
+  if (!Edit || !Edit.moved) { if (Edit) cancelEdit(); return; }
+  const r = await ask({ title: T('Точка не сохранена', 'Точку не збережено'), ok: T('Сохранить', 'Зберегти'), cancel: T('Не сохранять', 'Не зберігати'),
+    text: T(`Вы передвинули точку «${esc(qTitle(Edit.q))}», но не нажали «Сохранить».`, `Ви перемістили точку «${esc(qTitle(Edit.q))}», але не натиснули «Зберегти».`) });
+  if (r) await saveEdit(); else cancelEdit();
+}
+window.addEventListener('beforeunload', e => { if (Edit && Edit.moved) { e.preventDefault(); e.returnValue = ''; } });
 function cancelEdit() {
   if (!Edit) return;
   if (Edit.had) R.geo[Edit.q] = Edit.orig; else delete R.geo[Edit.q];
   Edit = null; drawEditHint(); refreshAll(); Routes.build(Geo.run);
 }
 async function resetPoint(q) {
-  if (!await ask({ title: T('Вернуть найденную точку?', 'Повернути знайдену точку?'), ok: T('Вернуть', 'Повернути'),
-    text: T(`Ручная правка «${esc(qTitle(q))}» удалится, адрес снова найдётся на карте — для всех.`, `Ручну правку «${esc(qTitle(q))}» буде видалено, адресу знову знайде на карті — для всіх.`) })) return;
+  const g0 = R.geo[q] || {}, by = g0.who || g0.at ? ` (${[g0.who, g0.at ? fmtDT(g0.at) : ''].filter(Boolean).map(esc).join(', ')})` : '';
+  if (!await ask({ title: T('Удалить точку, поставленную вручную?', 'Видалити точку, поставлену вручну?'), ok: T('Удалить точку', 'Видалити точку'), danger: true,
+    text: T(`Точка «${esc(qTitle(q))}» поставлена вручную${by}. Она удалится для всех, и адрес будут искать на карте заново. Если карта его не найдёт, точку придётся ставить ещё раз.`,
+            `Точку «${esc(qTitle(q))}» поставлено вручну${by}. Її буде видалено для всіх, і адресу шукатимуть на карті заново. Якщо карта її не знайде, точку доведеться ставити ще раз.`) })) return;
   try {
     await api('/logist/geo', { method: 'POST', body: { items: [{ q, reset: true }] } });
     delete R.geo[q]; map.closePopup(); saveLast(); refreshAll();
@@ -1368,6 +1380,7 @@ async function viewHistory() {
   } catch (e) { $('#h-res').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
 }
 async function openReport(q) {
+  await editGuard();
   toast(T('Открываю…', 'Відкриваю…'));
   try {
     const d = await api('/logist/report', { method: 'POST', body: q });
