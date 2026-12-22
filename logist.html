@@ -266,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm31';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm33';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -2053,8 +2053,9 @@ function lvCard(t, p) {
     <div style="margin-top:6px"><b style="color:${LV_COL[p.state]}">${LV_ST()[p.state]}</b>${p.done_at ? ' · ' + hhmm(p.done_at) : ''}</div>
     <div>${T('Сумма', 'Сума')}: <b>${money2(s.inv)}</b>${s.ret ? ` · ${T('к оплате', 'до сплати')} ${money2(s.due)}` : ''}</div>
     <div>${T('Оплата', 'Оплата')}: ${lvPay(p)}</div>
-    <div>${T('Места', 'Місця')}: ${p.bound} ${T('из', 'з')} ${p.places} ${T('отсканировано', 'відскановано')}</div>
-    ${(p.returns || []).length ? `<div>${T('Возврат', 'Повернення')}: ${(p.returns).map(r => esc(r.name) + ' × ' + num(r.qty)).join(', ')} (${money2(s.ret)})</div>` : ''}
+    <div>${T('Мест', 'Місць')}: ${p.places}</div>
+    ${(p.returns || []).length ? `<div>${T('Возврат', 'Повернення')}: ${(p.returns).map(r => (r.note ? esc(r.note) + ' · ' : '') + money2(r.sum)).join(', ')}</div>` : ''}
+    ${p.addr_src === 'history' ? `<div style="color:var(--wa)">${T('Адрес из прошлых листов', 'Адреса з минулих листів')}</div>` : p.addr_src === 'none' ? `<div style="color:var(--er)">${T('Нет адреса — накладной нет в листах', 'Немає адреси — накладної немає в листах')}</div>` : ''}
     ${p.comment ? `<div style="color:var(--mu)">«${esc(p.comment)}»</div>` : ''}
     <div style="color:var(--mu);font-size:12px;margin-top:4px">${(p.invoices || []).map(i => esc(i.inv) + ' · ' + money2(i.sum)).join('<br>')}</div></div>`;
 }
@@ -2070,7 +2071,7 @@ function lvAlerts(t, now, isToday) {
 }
 async function viewLive() {
   $('#view').innerHTML = `<div class="hd"><div><h1>${T('Рейсы сегодня', 'Рейси сьогодні')}</h1>
-      <div class="sub">${T('Рейсы водителей из PWA: что отдано, сколько денег, последняя точка. Обновляется раз в минуту. Положение машины по GPS — только ориентир (РЭБ).', 'Рейси водіїв з PWA: що віддано, скільки грошей, остання точка. Оновлюється щохвилини. Положення машини за GPS — лише орієнтир (РЕБ).')}</div></div>
+      <div class="sub">${T('Рейсы водителей из приложения: что отдано, сколько денег, последняя точка. Обновляется раз в минуту. Положение машины по GPS — только ориентир (РЭБ).', 'Рейси водіїв із застосунку: що віддано, скільки грошей, остання точка. Оновлюється щохвилини. Положення машини за GPS — лише орієнтир (РЕБ).')}</div></div>
       <div class="bar"><select class="in" id="lv-d" style="width:auto"></select><button class="btn" type="button" id="lv-r">${T('Обновить', 'Оновити')}</button></div></div>
     <div id="lv-body"><div class="loading">${T('Загружаю…', 'Завантажую…')}</div></div>`;
   LV.fitted = false; if (LV.map) { LV.map.remove(); LV.map = null; }
@@ -2091,7 +2092,7 @@ async function lvLoad() {
   const today = new Date().toLocaleDateString('ru-RU') === d.date;
   const tr = d.trips;
   if (!tr.length) {
-    $('#lv-body').innerHTML = `<div class="note">${T('На эту дату рейсов в PWA нет. Рейс появляется, когда водитель открывает его в приложении «Водій».', 'На цю дату рейсів у PWA немає. Рейс зʼявляється, коли водій відкриває його в застосунку «Водій».')}</div>`;
+    $('#lv-body').innerHTML = `<div class="note">${T('На эту дату рейсов нет. Рейс появляется, когда в приложении сфотографируют талон на загрузку.', 'На цю дату рейсів немає. Рейс зʼявляється, коли в застосунку сфотографують талон на завантаження.')}</div>`;
     if (LV.map) { LV.map.remove(); LV.map = null; } return;
   }
   const S = { pts: 0, done: 0, cash: 0, ret: 0, debt: 0, al: 0 };
@@ -2118,7 +2119,7 @@ function lvDraw() {
     const m = minsAgo(t.last_at, d.now);
     return `<button type="button" class="sh ${LV.sel === t.id ? 'on' : ''}" data-lv="${t.id}" style="${t._al.length ? 'border-color:var(--er)' : ''}">
       <span class="t"><b>${esc(t.code || t.no)} <span class="mu" style="font-weight:500">${t.sum.done}/${t.sum.points}</span>
-        ${t.status === 'closed' ? `<span class="pill ok">${T('закрыт', 'закрито')}</span>` : ''}${t.mode === 'test' ? ' <span class="pill">тест</span>' : ''}</b>
+        ${t.status === 'closed' ? `<span class="pill ok">${T('закрыт', 'закрито')}</span>` : ''}${t.talon && t.talon.no_addr ? ` <span class="pill er">${t.talon.no_addr} ${T('без адреса', 'без адреси')}</span>` : ''}</b>
       <span>${esc(t.driver || '—')}</span>
       <span>${T('нал.', 'гот.')} ${money(t.sum.cash)} · ${T('возвр.', 'повер.')} ${money(t.sum.returns)} · ${T('долг', 'борг')} ${money(t.sum.debt)}</span>
       <span>${t.last_point ? T('последняя точка: ', 'остання точка: ') + t.last_point.ord + '. ' + esc(dvName(t.last_point.client)) + ' · ' + new Date(t.last_point.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
@@ -2156,6 +2157,19 @@ function lvDraw() {
   }
   if (!LV.fitted && fit.length) { LV.map.fitBounds(fit, { padding: [30, 30], maxZoom: 15 }); LV.fitted = true; }
 }
+// талон рейса: фото, проверки, что требует внимания
+const TL_CHK = () => ({ rows: T('Строк', 'Рядків'), weight: T('Вес', 'Вага'), sheets: T('Накладные в листах', 'Накладні в листах'), sum: T('Сумма', 'Сума'), places: T('Мест', 'Місць') });
+function lvTalon(t) {
+  const k = t.talon; if (!k) return '';
+  const tags = [k.double ? `<span class="pill">${k.double} ${T('номер(а) без листа, прочитаны дважды', 'номер(и) без листа, прочитано двічі')}</span>` : '',
+    k.fixed ? `<span class="pill wa">${k.fixed} ${T('исправлено вручную', 'виправлено вручну')}</span>` : '', k.crossed ? `<span class="pill">${k.crossed} ${T('зачёркнуто', 'закреслено')}</span>` : '',
+    k.history ? `<span class="pill wa">${k.history} ${T('адрес из прошлых листов', 'адреса з минулих листів')}</span>` : '', k.no_addr ? `<span class="pill er">${k.no_addr} ${T('без адреса', 'без адреси')}</span>` : ''].join(' ');
+  return `<div style="display:flex;gap:12px;align-items:flex-start;border:1px solid var(--bd);border-radius:10px;padding:10px">
+    ${(k.photos || []).map(p => `<a href="${esc(p.view)}" target="_blank" rel="noopener"><img src="${esc(p.thumb)}" alt="" style="width:70px;height:92px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--bd)"></a>`).join('')}
+    <div style="flex:1"><b>${T('Талон', 'Талон')} № ${esc(k.no || '')}</b> <span class="mu small">${esc(k.date || '')} · ${T('снял', 'зняв')} ${esc((k.by && k.by.name) || '')}</span>
+      <div class="small" style="margin:4px 0">${(k.checks || []).map(c => `<span class="nw" style="margin-right:12px;color:${c.ok ? 'var(--ok)' : 'var(--wa)'}">${c.ok ? '✓' : '!'} ${esc(TL_CHK()[c.key] || c.key)}: ${esc(c.v)}</span>`).join('')}</div>
+      <div>${tags}</div>${(k.warn || []).map(w => `<div class="small" style="color:var(--wa)">${esc(w.text)}</div>`).join('')}</div></div>`;
+}
 // «Подробнее»: диалог со всеми точками рейса
 function lvDialog(id) {
   const t = LV.data.trips.find(x => x.id === id); if (!t) return;
@@ -2164,19 +2178,20 @@ function lvDialog(id) {
   ov.innerHTML = `<div class="card xbox" style="max-width:1180px">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
       <div><h2 style="margin:0;font-size:19px">${esc(t.code || t.no)} · ${esc(dvName(t.driver))}</h2>
-        <div class="mu small">${T('МЛ', 'МЛ')} ${esc(t.no)} · ${esc(t.car || '')} · ${t.status === 'closed' ? T('закрыт ', 'закрито ') + hhmm(t.closed_at) : T('в пути', 'в дорозі')}${t.mode === 'test' ? ' · тест' : ''}</div></div>
+        <div class="mu small">${T('Талон', 'Талон')} ${esc(t.no)} · ${esc(t.car || '')} · ${t.status === 'closed' ? T('закрыт ', 'закрито ') + hhmm(t.closed_at) : T('в пути', 'в дорозі')}</div></div>
       <button class="btn" type="button" data-x>${T('Закрыть', 'Закрити')}</button></div>
+    ${lvTalon(t)}
     <div class="kpi" style="margin:0"><div><b>${t.sum.done} / ${t.sum.points}</b>${T('точек отдано', 'точок віддано')}</div><div><b>${money2(t.sum.cash)}</b>${T('наличные', 'готівка')}</div>
       <div><b>${money2(t.sum.bank)}</b>${T('Р/С', 'Р/С')}</div><div class="wa"><b>${money2(t.sum.returns)}</b>${T('возвраты', 'повернення')}</div><div class="wa"><b>${money2(t.sum.debt)}</b>${T('долги', 'борги')}</div>
       <div><b style="font-size:15px;line-height:1.35">${lp ? lp.ord + '. ' + esc(dvName(lp.client)) + ' · ' + hhmm(lp.at) : '—'}</b>${T('последняя точка', 'остання точка')}</div></div>
     <div class="tw"><table><thead><tr><th>№</th><th>${T('Клиент', 'Клієнт')}</th><th class="nw">${T('Сумма', 'Сума')}</th><th>${T('Статус', 'Статус')}</th><th>${T('Время', 'Час')}</th><th>${T('Оплата', 'Оплата')}</th><th>${T('Места', 'Місця')}</th><th>${T('Возврат', 'Повернення')}</th><th>${T('Комментарий', 'Коментар')}</th></tr></thead><tbody>
     ${t.points.map(p => { const s = lvSums(p); return `<tr data-pt="${p.pid}" style="cursor:pointer">
       <td><span style="display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:${LV_COL[p.state]};color:#fff;font-weight:700;font-size:11px">${p.ord}</span></td>
-      <td><b>${esc(dvName(p.client))}</b><div class="mu small">${esc(p.addr || '')}</div></td>
+      <td><b>${esc(dvName(p.client))}</b><div class="mu small">${esc(p.addr || '')}</div>${p.kind === 'pickup' ? `<span class="pill">${T('забрать возврат', 'забрати повернення')}</span>` : ''}${p.addr_src === 'history' ? `<span class="pill wa">${T('адрес из прошлых листов', 'адреса з минулих листів')}</span>` : p.addr_src === 'none' ? `<span class="pill er">${T('нет адреса', 'немає адреси')}</span>` : ''}</td>
       <td class="nw">${money2(s.inv)}</td><td style="color:${LV_COL[p.state]};font-weight:600">${LV_ST()[p.state]}</td>
       <td class="nw">${hhmm(p.done_at) || '—'}</td><td class="nw">${lvPay(p)}</td>
-      <td class="nw">${p.bound} / ${p.places}</td>
-      <td>${(p.returns || []).length ? (p.returns.map(r => esc(r.name) + ' × ' + num(r.qty)).join('<br>') + `<div class="mu small">${money2(s.ret)}</div>`) : '—'}</td>
+      <td class="nw">${p.places}</td>
+      <td>${(p.returns || []).length ? p.returns.map(r => '<span class="mono small">…' + esc(String(r.inv || '').slice(-7)) + '</span> ' + money2(r.sum) + (r.note ? `<div class="mu small">${esc(r.note)}</div>` : '')).join('<br>') : '—'}</td>
       <td class="small">${esc(p.comment || '')}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="mu small">${T('Нажмите на строку — точка откроется на карте.', 'Натисніть на рядок — точка відкриється на карті.')}</div></div>`;
@@ -2196,7 +2211,7 @@ function lvDialog(id) {
 const CL = { date: '', sel: null, data: null };
 async function viewClose() {
   $('#view').innerHTML = `<div class="hd"><div><h1>${T('Закрытие рейсов', 'Закриття рейсів')}</h1>
-      <div class="sub">${T('Сверка наличных и возврата по рейсам из PWA. Файл для 1С формируется только по рейсам, где всё зелёное; каждый рейс попадает в файл один раз.', 'Звірка готівки й повернення за рейсами з PWA. Файл для 1С формується лише з рейсів, де все зелене; кожен рейс потрапляє у файл один раз.')}</div></div>
+      <div class="sub">${T('Сверка наличных и возврата по рейсам из приложения. Файл для 1С формируется только по рейсам, где всё зелёное; каждый рейс попадает в файл один раз.', 'Звірка готівки й повернення за рейсами із застосунку. Файл для 1С формується лише з рейсів, де все зелене; кожен рейс потрапляє у файл один раз.')}</div></div>
       <div class="bar"><select class="in" id="cl-d" style="width:auto"></select></div></div>
     <div id="cl-body"><div class="loading">${T('Загружаю…', 'Завантажую…')}</div></div>`;
   $('#cl-d').onchange = e => { CL.date = e.target.value; CL.sel = null; clLoad(); };
@@ -2208,7 +2223,7 @@ async function clLoad(d) {
   CL.data = d; CL.date = d.date;
   const dates = d.dates.includes(d.date) ? d.dates : [d.date].concat(d.dates);
   $('#cl-d').innerHTML = dates.map(x => `<option ${x === d.date ? 'selected' : ''}>${x}</option>`).join('');
-  if (!d.trips.length) { $('#cl-body').innerHTML = `<div class="note">${T('На эту дату рейсов в PWA нет.', 'На цю дату рейсів у PWA немає.')}</div>`; return; }
+  if (!d.trips.length) { $('#cl-body').innerHTML = `<div class="note">${T('На эту дату рейсов нет.', 'На цю дату рейсів немає.')}</div>`; return; }
   if (CL.sel === null || !d.trips.some(t => t.id === CL.sel)) CL.sel = d.trips[0].id;
   clDraw();
 }
@@ -2219,10 +2234,10 @@ function clState(t) {
   const bad = t.chk.checks.find(c => !c.ok);
   return ['er', bad.key === 'cash' ? T('касса', 'каса') : bad.key === 'ret' ? T('возврат', 'повернення') : bad.key === 'sum' ? T('сумма', 'сума') : T('проверка', 'перевірка')];
 }
-const CHK_UK = { 'Рейс закрыт водителем': 'Рейс закрито водієм', 'Рейс ещё не закрыт водителем': 'Рейс ще не закрито водієм', 'У каждой точки есть результат оплаты': 'У кожної точки є результат оплати',
+const CHK_UK = { 'Рейс закрыт водителем': 'Рейс закрито водієм', 'Рейс закрыт логистом: ': 'Рейс закрито логістом: ', 'Рейс ещё не закрыт водителем': 'Рейс ще не закрито водієм', 'У каждой точки есть результат оплаты': 'У кожної точки є результат оплати',
   'Сумма сходится': 'Сума сходиться', 'Сумма проверится, когда у всех точек будет оплата': 'Сума перевіриться, коли в усіх точок буде оплата', 'Касса не сверена': 'Касу не звірено', 'Касса сверена': 'Касу звірено', 'Возврата нет': 'Повернення немає',
-  'Возврат принят складом': 'Повернення прийнято складом', 'Возврат не совпал с PWA': 'Повернення не збіглося з PWA', 'Возврат не подтверждён складом': 'Повернення не підтверджено складом' };
-const chkT = s => lang !== 'uk' ? s : (CHK_UK[s] || String(s).replace(/^Сумма не сходится: наличных больше, чем к оплате, на /, 'Сума не сходиться: готівки більше, ніж до сплати, на ')
+  'Возврат принят складом': 'Повернення прийнято складом', 'Возврат не совпал с PWA': 'Повернення не збіглося із застосунком', 'Возврат не подтверждён складом': 'Повернення не підтверджено складом' };
+const chkT = s => lang !== 'uk' ? s : (CHK_UK[s] || String(s).replace(/^Рейс закрыт логистом: /, 'Рейс закрито логістом: ').replace(/^Сумма не сходится: наличных больше, чем к оплате, на /, 'Сума не сходиться: готівки більше, ніж до сплати, на ')
   .replace(/^Касса сверена с расхождением /, 'Касу звірено з розбіжністю '));
 function clDraw() {
   const d = CL.data, t = d.trips.find(x => x.id === CL.sel), s = t.sum, c = t.close || {};
@@ -2230,12 +2245,13 @@ function clDraw() {
   const exp = d.exports.find(e => e.id === t.chk.export_id);
   const debts = t.points.filter(p => p.state === 'debt' || (p.pay === 'none' && p.state !== 'undelivered'));
   $('#cl-body').innerHTML = `<div class="work"><div class="sheets" id="cl-list">${d.trips.map(x => { const [k, v] = clState(x); return `
-      <button type="button" class="sh ${x.id === CL.sel ? 'on' : ''}" data-cl="${x.id}"><span class="t"><b>${esc(x.code || x.no)} <span class="pill ${k}">${v}</span>${x.mode === 'test' ? ' <span class="pill">тест</span>' : ''}</b>
+      <button type="button" class="sh ${x.id === CL.sel ? 'on' : ''}" data-cl="${x.id}"><span class="t"><b>${esc(x.code || x.no)} <span class="pill ${k}">${v}</span></b>
         <span>${esc(x.driver || '—')}</span><span>${T('нал.', 'гот.')} ${money2(x.sum.cash)} · ${x.sum.done}/${x.sum.points}</span></span></button>`; }).join('')}</div>
     <div>
-      <div class="note" style="background:var(--chip);color:var(--tx)"><b>${T('Порядок', 'Порядок')}:</b> 1) ${T('водитель нажимает «Закрити рейс» в PWA', 'водій натискає «Закрити рейс» у PWA')} → 2) ${T('сверьте кассу', 'звірте касу')} → 3) ${T('склад принимает возврат', 'склад приймає повернення')} → 4) ${T('«Сформировать файл для 1С»', '«Сформувати файл для 1С»')}.</div>
-      ${t.status !== 'closed' ? `<div class="err">${T(`Водитель ещё не закрыл рейс (${s.done} из ${s.points} точек). Сверка кассы и возврата откроется после «Закрити рейс» в PWA.`, `Водій ще не закрив рейс (${s.done} з ${s.points} точок). Звірка каси й повернення відкриється після «Закрити рейс» у PWA.`)}</div>` : ''}
-      <div class="card"><div class="row" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${esc(t.code || '')} · ${T('МЛ', 'МЛ')} ${esc(t.no)}</b>
+      <div class="note" style="background:var(--chip);color:var(--tx)"><b>${T('Порядок', 'Порядок')}:</b> 1) ${T('водитель нажимает «Завершити рейс» в приложении', 'водій натискає «Завершити рейс» у застосунку')} → 2) ${T('сверьте кассу', 'звірте касу')} → 3) ${T('склад принимает возврат', 'склад приймає повернення')} → 4) ${T('«Сформировать файл для 1С»', '«Сформувати файл для 1С»')}.</div>
+      ${t.status !== 'closed' ? `<div class="err">${T(`Водитель ещё не закрыл рейс (${s.done} из ${s.points} точек). Сверка кассы и возврата откроется после «Завершити рейс» в приложении.`, `Водій ще не закрив рейс (${s.done} з ${s.points} точок). Звірка каси й повернення відкриється після «Завершити рейс» у застосунку.`)}
+        <div class="bar" style="margin-top:8px"><input class="in" id="cl-fc" style="flex:1" placeholder="${esc(T('Почему закрываете за водителя', 'Чому закриваєте за водія'))}"><button class="btn" type="button" id="cl-fc-go">${T('Закрыть рейс за водителя', 'Закрити рейс за водія')}</button></div></div>` : ''}
+      <div class="card"><div class="row" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:16px">${esc(t.code || '')} · ${T('талон', 'талон')} ${esc(t.no)}</b>
         <span class="mu">${esc(t.driver || '')}${t.closed_at ? ' · ' + T('закрыт ', 'закрито ') + fmtDT(t.closed_at) : ''}</span></div>
         <div style="margin-top:8px">${t.chk.checks.map(k => `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--bd)">
           <b style="color:${k.ok ? 'var(--ok)' : 'var(--er)'};width:14px">${k.ok ? '✓' : '✗'}</b><span>${esc(chkT(k.text))}</span><span class="mu small" style="margin-left:auto;text-align:right">${esc(k.v || '')}</span></div>`).join('')}</div>
@@ -2243,7 +2259,7 @@ function clDraw() {
       </div>
       <div class="grid2 mt" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
         <div class="card"><b>${T('Касса', 'Каса')}</b>
-          <div class="kv" style="display:flex;justify-content:space-between;padding:6px 0"><span>${T('Наличные по PWA', 'Готівка за PWA')}</span><b>${money2(s.cash)}</b></div>
+          <div class="kv" style="display:flex;justify-content:space-between;padding:6px 0"><span>${T('Наличные по приложению', 'Готівка за застосунком')}</span><b>${money2(s.cash)}</b></div>
           <label class="small mu">${T('Сдано по факту, грн', 'Здано фактично, грн')}</label>
           <input class="in" id="cl-cash" inputmode="decimal" style="width:100%;font-size:18px;font-weight:700" value="${esc(c.cash_fact !== null && c.cash_fact !== undefined ? String(c.cash_fact).replace('.', ',') : String(s.cash).replace('.', ','))}" ${locked || t.status !== 'closed' ? 'disabled' : ''}>
           <div id="cl-diff" class="small" style="margin:6px 0"></div>
@@ -2251,7 +2267,7 @@ function clDraw() {
           <div class="bar" style="margin-top:8px"><button class="btn pri" type="button" id="cl-cash-go" ${locked || t.status !== 'closed' ? 'disabled' : ''}>${T('Подтвердить кассу', 'Підтвердити касу')}</button></div>
           ${c.cash_at ? `<div class="small mu">${T('Сверено', 'Звірено')} ${fmtDT(c.cash_at)} · ${esc(c.cash_who || '')}</div>` : ''}</div>
         <div class="card"><b>${T('Возврат на склад', 'Повернення на склад')}</b>
-          ${t.returns.length ? t.returns.map(r => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--bd)"><span>${esc(r.name)}<div class="small mu">${esc(dvName(r.client))} · <span class="mono">${esc(r.inv)}</span>${r.code ? ' · <span class="mono">…' + esc(String(r.code).slice(-7)) + '</span>' : ''}</div></span><b class="nw">${num(r.qty)} ${T('шт', 'шт')}</b></div>`).join('')
+          ${t.returns.length ? t.returns.map(r => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--bd)"><span>${esc(r.note || T('Возврат', 'Повернення'))}<div class="small mu">${esc(dvName(r.client))} · <span class="mono">${esc(r.inv)}</span> · ${T('накладная', 'накладна')} ${money2(r.inv_sum)}</div></span><b class="nw">${money2(r.sum)}</b></div>`).join('')
             : `<div class="mu" style="padding:6px 0">${T('Возврата нет', 'Повернення немає')}</div>`}
           ${t.returns.length ? `<input class="in" id="cl-rc" style="width:100%;margin-top:8px" placeholder="${esc(T('Что не совпало (если не совпало)', 'Що не збіглося (якщо не збіглося)'))}" value="${esc(c.ret_comment || '')}" ${locked || t.status !== 'closed' ? 'disabled' : ''}>
           <div class="bar" style="margin-top:8px"><button class="btn pri" type="button" id="cl-ret-ok" ${locked || t.status !== 'closed' ? 'disabled' : ''}>${T('Принято складом', 'Прийнято складом')}</button>
@@ -2270,7 +2286,7 @@ function clDraw() {
         <button class="btn pri" type="button" id="cl-exp" style="margin-left:auto" ${ready.length ? '' : 'disabled'}>${T('Сформировать файл для 1С', 'Сформувати файл для 1С')}</button>
       </div>
       ${d.exports.length ? `<div class="small mu" style="margin-top:8px">${T('Файлы этого дня', 'Файли цього дня')}: ${d.exports.map(e => `<a href="#close" data-exp="${e.id}">${esc(e.file)}</a> (${e.trips} ${T('рейс.', 'рейс.')}, ${fmtDT(e.at)}, ${esc(e.who || '')})`).join(' · ')}</div>` : ''}
-      <div class="small mu" style="margin-top:8px">${T('Состав накладных пока заглушка (артикулы «ЗГ-…»): возвраты в файле условные, пока 1С не выгружает «Склад накладних».', 'Склад накладних поки заглушка (артикули «ЗГ-…»): повернення у файлі умовні, поки 1С не вивантажує «Склад накладних».')}</div>
+      <div class="small mu" style="margin-top:8px">${T('Возврат — суммой по накладной, со слов водителя. Возврат по товарам появится, когда 1С начнёт выгружать «Склад накладних».', 'Повернення — сумою по накладній, зі слів водія. Повернення по товарах з’явиться, коли 1С почне вивантажувати «Склад накладних».')}</div>
     </div></div>`;
   $('#cl-list').onclick = e => { const b = e.target.closest('[data-cl]'); if (!b) return; CL.sel = Number(b.dataset.cl); clDraw(); };
   const ci = $('#cl-cash');
@@ -2281,6 +2297,8 @@ function clDraw() {
   $('#cl-cash-go').onclick = () => act({ action: 'cash', cash_fact: String(ci.value).replace(/\s/g, ''), comment: $('#cl-cc').value });
   const ro = $('#cl-ret-ok'); if (ro) ro.onclick = () => act({ action: 'returns', ok: true, comment: $('#cl-rc').value });
   const rb = $('#cl-ret-bad'); if (rb) rb.onclick = () => act({ action: 'returns', ok: false, comment: $('#cl-rc').value });
+  const fc = $('#cl-fc-go'); if (fc) fc.onclick = async () => { if (!$('#cl-fc').value.trim()) { toast(T('Напишите причину', 'Напишіть причину')); return; }
+    if (await ask({ title: T('Закрыть рейс за водителя?', 'Закрити рейс за водія?'), text: T('Неотмеченные точки будут считаться «без оплаты».', 'Невідмічені точки вважатимуться «без оплати».'), ok: T('Закрыть', 'Закрити') })) act({ action: 'force_close', comment: $('#cl-fc').value }); };
   $('#cl-exp').onclick = async () => {
     if (!await ask({ title: T('Сформировать файл для 1С?', 'Сформувати файл для 1С?'), text: T(`В файл попадут готовые рейсы: ${ready.map(x => x.code || x.no).join(', ')}. Повторно они в файл не попадут.`, `У файл потраплять готові рейси: ${ready.map(x => x.code || x.no).join(', ')}. Повторно вони у файл не потраплять.`), ok: T('Сформировать', 'Сформувати') })) return;
     try { const r = await api('/logist/close', { method: 'POST', body: { action: 'export', date: d.date } }); clXlsx(r.file, r.data); toast(T('Файл сформирован', 'Файл сформовано')); clLoad(); }
@@ -2293,12 +2311,11 @@ function clDraw() {
 function clXlsx(file, x) {
   const wb = XLSX.utils.book_new();
   const add = (name, rows, header) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, { header }), name);
-  add('Рейси', x.trips.map(t => ({ 'ID рейсу': t.id, 'Маршрутний лист': t.no, 'Дата': t.date, 'Маршрут': t.route, 'Водій': t.driver,
-    'Готівка за PWA': num(t.cash_pwa), 'Готівка здано': t.cash_fact === null ? '' : num(t.cash_fact), 'Режим': t.mode === 'test' ? 'тест' : 'робочий' })),
-    ['ID рейсу', 'Маршрутний лист', 'Дата', 'Маршрут', 'Водій', 'Готівка за PWA', 'Готівка здано', 'Режим']);
-  add('Повернення', x.returns.map(r => ({ 'ID рейсу': r.trip, 'Накладна': r.inv, 'Артикул': r.article, 'Назва': r.name, 'Кількість': num(r.qty),
-    'Ціна': num(r.price), 'Код місця': r.code || '', 'Заглушка': r.stub ? 'так' : '' })),
-    ['ID рейсу', 'Накладна', 'Артикул', 'Назва', 'Кількість', 'Ціна', 'Код місця', 'Заглушка']);
+  add('Рейси', x.trips.map(t => ({ 'ID рейсу': t.id, 'Талон': t.no, 'Дата': t.date, 'Маршрут': t.route, 'Водій': t.driver,
+    'Готівка за застосунком': num(t.cash_pwa), 'Готівка здано': t.cash_fact === null ? '' : num(t.cash_fact) })),
+    ['ID рейсу', 'Талон', 'Дата', 'Маршрут', 'Водій', 'Готівка за застосунком', 'Готівка здано']);
+  add('Повернення', x.returns.map(r => ({ 'ID рейсу': r.trip, 'Накладна': r.inv, 'Клієнт': r.client, 'Сума накладної': num(r.inv_sum), 'Сума повернення': num(r.sum), 'Що повернули': r.note || '' })),
+    ['ID рейсу', 'Накладна', 'Клієнт', 'Сума накладної', 'Сума повернення', 'Що повернули']);
   add('Оплати', x.payments.map(p => ({ 'ID рейсу': p.trip, 'Накладна': p.inv, 'Клієнт': p.client, 'До сплати': num(p.due),
     'Отримано': p.got === null ? '' : num(p.got), 'Форма': p.form, 'Коментар': p.comment || '' })),
     ['ID рейсу', 'Накладна', 'Клієнт', 'До сплати', 'Отримано', 'Форма', 'Коментар']);
