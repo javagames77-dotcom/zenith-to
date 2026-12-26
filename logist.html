@@ -266,7 +266,7 @@ tr.er-row td:first-child { box-shadow: inset 3px 0 0 var(--er); }
 
 <script>
 'use strict';
-const APP_VERSION = 'm34';           // поднимать при каждой выкладке; видно внизу меню
+const APP_VERSION = 'm36';           // поднимать при каждой выкладке; видно внизу меню
 const API_BASE = 'https://primary-production-4b93e.up.railway.app/webhook';
 
 // ─── разбор Excel маршрутных листов ───────────────────────
@@ -1059,7 +1059,7 @@ function drawGeoLine() {
 }
 
 // ── поиск адресов (в браузере, бесплатные сервисы, не чаще 1 запроса в секунду) ──
-const TYPES = /^(вулиця|вул|улица|ул|проспект|просп|пр|провулок|пров|переулок|пер|шосе|шлях|бульвар|набережна|наб|площа|узвіз|в.їзд|проїзд|проезд|street|st|lane|avenue|ave|boulevard|blvd|road|highway|square|provulok|vulytsia|prospekt|харків|харьков|kharkiv)$/;
+const TYPES = /^(вулиця|вул|улица|ул|проспект|просп|пр|провулок|пров|переулок|пер|шосе|шоссе|шлях|бульвар|набережна|набережная|наб|площа|площадь|узвіз|спуск|в.їзд|въезд|проїзд|проезд|тупик|майдан|street|st|lane|avenue|ave|boulevard|blvd|road|highway|square|provulok|vulytsia|prospekt|харків|харьков|kharkiv)$/;
 const LAT = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'e', ж: 'zh', з: 'z', и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ь: '', ъ: '', ы: 'y', э: 'e', ю: 'iu', я: 'ia', ё: 'e', "'": '', '’': '', 'ʼ': '' };
 const lat = s => s.toLowerCase().split('').map(c => LAT[c] ?? c).join('').replace(/[^a-z0-9 ]/g, '').replace(/kh/g, 'h').replace(/iy|yi|ii/g, 'i').replace(/y/g, 'i');
 // город в конце строки поиска («…, Суми») → филиал с центром и рамкой поиска
@@ -1170,14 +1170,21 @@ function prepPlaces() {
   }
 }
 // русское написание улицы → украинское, как на карте: «Измайловская» → «Ізмайлівська», «Биологическая» → «Біологічна»
+// тип вулиці по-російськи → як на карті (карта знає лише українські: «Сімферопольський провулок», не «переулок»)
+const RU_TYPE = { 'улица': 'вулиця', 'ул': 'вулиця', 'ул.': 'вулиця', 'переулок': 'провулок', 'пер': 'провулок', 'пер.': 'провулок', 'площадь': 'площа', 'проезд': 'проїзд',
+  'въезд': 'в’їзд', 'набережная': 'набережна', 'шоссе': 'шосе', 'спуск': 'узвіз', 'просп.': 'проспект', 'пр-т': 'проспект' };
 function uaVariant(q) {
   const parts = String(q).split(','), city = parts.length > 1 ? ',' + parts.slice(1).join(',') : '';
   const st = parts[0].split(/\s+/).map(w => {
+    const t = RU_TYPE[w.toLowerCase()]; if (t) return t;
     if (!/[а-яё]/i.test(w) || /^(вулиця|провулок|проспект|площа|бульвар|узвіз|шосе|набережна|в['’ʼ]?їзд|проїзд)$/i.test(w)) return w;
     let x = w.replace(/^И/, 'І').replace(/^и/, 'і').replace(/ё/g, 'е').replace(/ы/g, 'и').replace(/э/g, 'е').replace(/ъ/g, '’');
-    x = x.replace(/ическая$/i, 'ічна').replace(/[ое]вская$/i, 'івська').replace(/цкая$/i, 'цька').replace(/ская$/i, 'ська')
-         .replace(/ический$/i, 'ічний').replace(/[ое]вский$/i, 'івський').replace(/ский$/i, 'ський');
-    if (x !== w) x = x.replace(/(?<=\p{L})и(?=\p{L})/gu, 'і');   // явно русское прилагательное: и → і (Пушкинская → Пушкінська)
+    // явно русское прилагательное: окончание — по-украински, в основе и → і (Пушкинская → Пушкінська, Симферопольский → Сімферопольський);
+    // окончание не трогаем заменой и → і, иначе «-ський» портится в «-ській»
+    for (const [re, uk] of [[/ическая$/i, 'ічна'], [/[ое]вская$/i, 'івська'], [/цкая$/i, 'цька'], [/ская$/i, 'ська'], [/ический$/i, 'ічний'], [/[ое]вский$/i, 'івський'], [/ский$/i, 'ський']]) {
+      const m = x.match(re); if (!m) continue;
+      x = x.slice(0, m.index).replace(/(?<=\p{L})и(?=\p{L})/gu, 'і') + uk; break;
+    }
     return x;
   }).join(' ');
   return st + city;
@@ -1203,7 +1210,7 @@ async function geocode(q) {
       if (!cand.length) cand = c2;
     }
   }
-  return best ? { lat: best.lat, lng: best.lng, house: best.house, label: best.label, src: best.src, nf: false } : { nf: true, src: 'g14', label: cand[0] ? T('сервис предложил: ', 'сервіс запропонував: ') + cand[0].label : '' };   // g14: искали уже с украинским вариантом
+  return best ? { lat: best.lat, lng: best.lng, house: best.house, label: best.label, src: best.src, nf: false } : { nf: true, src: 'g36', label: cand[0] ? T('сервис предложил: ', 'сервіс запропонував: ') + cand[0].label : '' };   // g36: искали уже с украинским вариантом (с типом улицы по-украински)
 }
 // ── маршруты на карте: примерный объезд от склада и обратно (публичный сервис OSRM, без него — по прямой) ──
 const RPAL = ['#2563eb', '#db2777', '#0d9488', '#ea580c', '#7c3aed', '#65a30d', '#0284c7', '#ca8a04', '#c026d3', '#059669', '#dc2626', '#4f46e5', '#0891b2', '#9333ea'];
@@ -1306,7 +1313,7 @@ const Geo = {
     await this.send(null);
     await findWarehouses();
     if (my !== this.run) return;
-    const qs = [...new Set(R.report.sheets.flatMap(s => s.rows.map(r => r.q)).filter(q => q && (!R.geo[q] || (R.geo[q].nf && !R.geo[q].manual && R.geo[q].src !== 'g14'))))];   // старые «не найдено» ищем ещё раз — уже с украинским вариантом
+    const qs = [...new Set(R.report.sheets.flatMap(s => s.rows.map(r => r.q)).filter(q => q && (!R.geo[q] || (R.geo[q].nf && !R.geo[q].manual && R.geo[q].src !== 'g36'))))];   // старые «не найдено» (g14 и раньше) ищем ещё раз — с новым украинским вариантом
     // запасные основные адреса — для строк, где адрес из примечания не найден (добавляются по ходу)
     const more = () => R.report.sheets.flatMap(s => s.rows).filter(r => r.q2 && R.geo[r.q] && R.geo[r.q].nf && !R.geo[r.q2] && !qs.includes(r.q2)).map(r => r.q2);
     qs.push(...more());
